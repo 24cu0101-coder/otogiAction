@@ -225,6 +225,10 @@ private:
 	UPROPERTY()
 	USkillCircle* SkillCircle;
 
+	//スキル選択ボタン
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input", meta = (AllowPrivateAccess = "true"))
+	UInputAction* OpenSkillMenuAction;
+
 	//ターゲットロックUI
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Target|UI", meta = (AllowPrivateAccess = "true"))
 	TSubclassOf<UTargetLockWidget> TargetLockWidgetClass;
@@ -279,6 +283,9 @@ private:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input", meta = (AllowPrivateAccess = "true"))
 	UInputAction* ExcuteSkill1;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input",meta = (AllowPrivateAccess = "true"))
+	UInputAction* SkillSelectAction;
+
 	//オーブ吸う
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input", meta = (AllowPrivateAccess = "true"))
 	UInputAction* AbsorbAction;
@@ -297,6 +304,19 @@ private:
 
 	//死亡しているか否か
 	bool bIsDead = false;
+
+	// スキルメニューを開いているか
+	bool bIsSkillMenuOpen = false;
+
+	// スキルメニューの入力
+	void OnSkillMenuStarted(const FInputActionValue& Value);
+	void OnSkillMenuCompleted(const FInputActionValue& Value);
+
+	// 現在選択しているスキル番号
+	int32 SelectedSkillIndex = -1;
+
+	// 右スティックでスキルを選択
+	void OnSkillMenuAxis(const FInputActionValue& Value);
 
 protected:
 	//入力イベント発生時に実行される内部関数

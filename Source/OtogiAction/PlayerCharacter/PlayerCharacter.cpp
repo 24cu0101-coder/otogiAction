@@ -250,6 +250,7 @@ void APlayerCharacter::BeginPlay()
 		if (SkillCircle)
 		{
 			SkillCircle->AddToViewport();
+			SkillCircle->SetVisibility(ESlateVisibility::Hidden);
 		}
 	}	
 	if (StatusComp)
@@ -371,6 +372,14 @@ void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 		//スキルの発動四つ
 		EnhancedInputComponent->BindAction(ExcuteSkill1, ETriggerEvent::Started, this, &APlayerCharacter::OnSkill1Pressed);
 
+		// スキルメニューを開く・閉じる
+		EnhancedInputComponent->BindAction(OpenSkillMenuAction,ETriggerEvent::Started,this,&APlayerCharacter::OnSkillMenuStarted);
+		EnhancedInputComponent->BindAction(OpenSkillMenuAction,ETriggerEvent::Completed,this,&APlayerCharacter::OnSkillMenuCompleted);
+		EnhancedInputComponent->BindAction(OpenSkillMenuAction,ETriggerEvent::Canceled,this,&APlayerCharacter::OnSkillMenuCompleted);
+		// 右スティックでスキルを選択
+		EnhancedInputComponent->BindAction(SkillSelectAction,ETriggerEvent::Triggered,this,&APlayerCharacter::OnSkillMenuAxis);
+
+
 		//オーブ吸う
 		EnhancedInputComponent->BindAction(AbsorbAction, ETriggerEvent::Started, this, &APlayerCharacter::OnAbsorb);
 
@@ -425,6 +434,12 @@ void APlayerCharacter::OnCharacterMovement(const FInputActionValue& Value)
 //カメラ操作
 void APlayerCharacter::OnCameraMovement(const FInputActionValue& Value)
 {
+	// スキルメニュー表示中はカメラを動かさない
+	if (bIsSkillMenuOpen)
+	{
+		return;
+	}
+
 	FVector2D LookAxisVector = Value.Get<FVector2D>();
 
 	if (CameraSystemComp)
@@ -432,7 +447,6 @@ void APlayerCharacter::OnCameraMovement(const FInputActionValue& Value)
 		CameraSystemComp->CameraMove(LookAxisVector);
 	}
 }
-
 //回避(髙山)
 void APlayerCharacter::OnPlayerDodge(const FInputActionValue& Value)
 {
@@ -550,6 +564,117 @@ void APlayerCharacter::OnSkill1Pressed()
 	if (SkillComp)
 	{
 		SkillComp->RequestSkillTrigger(0);
+	}
+}
+
+// スキルメニューを開く
+void APlayerCharacter::OnSkillMenuStarted(const FInputActionValue& Value)
+{
+	bIsSkillMenuOpen = true;
+
+	// 現在選択中のスキルを初期選択にする
+	if (SkillComp)
+	{
+		SelectedSkillIndex = SkillComp->GetCurrentGroupPointer();
+	}
+	else
+	{
+		SelectedSkillIndex = -1;
+	}
+
+	if (SkillCircle)
+	{
+		SkillCircle->SetVisibility(ESlateVisibility::Visible);
+
+		if (SelectedSkillIndex >= 0)
+		{
+			SkillCircle->UpdateSkillCircle(SelectedSkillIndex);
+		}
+	}
+}
+
+
+// ボタンを離したらスキルを決定
+void APlayerCharacter::OnSkillMenuCompleted(const FInputActionValue& Value)
+{
+	bIsSkillMenuOpen = false;
+
+	// 選択したスキル群を確定
+	if (SkillComp && SelectedSkillIndex >= 0)
+	{
+		SkillComp->SelectSkillGroup(SelectedSkillIndex);
+	}
+
+	if (SkillCircle)
+	{
+		SkillCircle->SetVisibility(ESlateVisibility::Hidden);
+	}
+
+	UE_LOG(LogTemp, Warning,
+		TEXT("Skill Menu Closed. Selected Index: %d"),
+		SelectedSkillIndex);
+}
+
+// 右スティックでスキルを選択
+
+void APlayerCharacter::OnSkillMenuAxis(const FInputActionValue& Value)
+{
+	if (!bIsSkillMenuOpen)
+	{
+		return;
+	}
+
+	// 右スティックの入力値を取得
+	FVector2D StickValue = Value.Get<FVector2D>();
+
+	// 入力値をログに表示する
+	UE_LOG(LogTemp, Warning,
+		TEXT("RightStick X=%f / Y=%f"),
+		StickValue.X,
+		StickValue.Y);
+
+	// スティックを十分に倒していない場合は無視
+	if (StickValue.Size() < 0.5f)
+	{
+		return;
+	}
+
+	int32 NewIndex = -1;
+
+	// 左右・上下のうち、大きく倒した方向を判定
+	if (FMath::Abs(StickValue.X) > FMath::Abs(StickValue.Y))
+	{
+		if (StickValue.X < 0.0f)
+		{
+			NewIndex = 1; // 左：かぐや
+		}
+		else
+		{
+			NewIndex = 2; // 右：浦島
+		}
+	}
+	else
+	{
+		if (StickValue.Y > 0.0f)
+		{
+			NewIndex = 0; // 上：金太郎
+		}
+		else if (StickValue.Y < 0.0f)
+		{
+			NewIndex = 0; // 上：金太郎（軸の向きが逆の場合）
+		}
+	}
+
+	if (NewIndex == -1 || SelectedSkillIndex == NewIndex)
+	{
+		return;
+	}
+
+	SelectedSkillIndex = NewIndex;
+
+	if (SkillCircle)
+	{
+		SkillCircle->UpdateSkillCircle(SelectedSkillIndex);
 	}
 }
 
