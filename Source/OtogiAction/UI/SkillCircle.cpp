@@ -17,7 +17,7 @@ void USkillCircle::NativeConstruct()
 
 void USkillCircle::UpdateSkillCircle(int32 CurrentIndex)
 {
-    TargetAngle = CurrentIndex * 90.0f;
+    TargetAngle = CurrentIndex * -90.0f;
 
     UpdateIconScale(CurrentIndex);
 
@@ -103,5 +103,5 @@ void USkillCircle::NativeTick(const FGeometry& MyGeometry, float DeltaTime)
 
 void USkillCircle::ResetSkillCircleOpacity()
 {
-    TargetOpacity = 0.3f;
+    TargetOpacity = 0.2f;
 }
