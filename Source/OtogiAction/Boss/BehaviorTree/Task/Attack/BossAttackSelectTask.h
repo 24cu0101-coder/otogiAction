@@ -19,21 +19,25 @@ struct FBossAttackCandidate : public FTableRowBase
 {
 	GENERATED_BODY()
 
-	// 選出する行動（State）
+	//選出する行動（State）
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI")
 	EEnemyState State = EEnemyState::NormalAttack;
 
-	// 選出の重み（大きいほど選ばれやすい）
+	//選出の重み（大きいほど選ばれやすい）
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI", meta = (ClampMin = "0.0"))
 	float Weight = 1.0f;
 
-	// この攻撃が有効になる最小距離（cm）
+	//この攻撃が有効になる最小距離（cm）
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI", meta = (ClampMin = "0.0"))
 	float MinDistance = 0.0f;
 
-	// この攻撃が有効になる最大距離（cm）
+	//この攻撃が有効になる最大距離（cm）
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI", meta = (ClampMin = "0.0"))
 	float MaxDistance = 1000.0f;
+
+	//選出パターンに含めるかどうか
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI")
+	bool bIsEnabled = false;
 };
 
 UCLASS()
