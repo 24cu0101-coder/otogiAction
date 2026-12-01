@@ -54,6 +54,20 @@ void USkillComponent::SwitchSkillGroup(int32 Direction)
 
 }
 
+// 指定したスキル群を選択する
+void USkillComponent::SelectSkillGroup(int32 Index)
+{
+	if (!SkillGroups.IsValidIndex(Index))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Invalid Skill Group Index: %d"), Index);
+		return;
+	}
+
+	CurrentGroupPointer = Index;
+
+	UE_LOG(LogTemp, Log, TEXT("Selected Skill Group: %d"), CurrentGroupPointer);
+}
+
 void USkillComponent::RequestSkillTrigger(int32 ButtonIndex)
 {
 	//呼ばれてるかのログ
