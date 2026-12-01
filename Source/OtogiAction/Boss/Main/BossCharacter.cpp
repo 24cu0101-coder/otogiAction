@@ -8,6 +8,7 @@
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Animation/AnimInstance.h"
+#include "OtogiAction/Orb/OrbActor.h"
 #include "BrainComponent.h"
 
 // Sets default values
@@ -26,6 +27,8 @@ ABossCharacter::ABossCharacter()
 	//コンポーネントのアタッチ
 	ChaseComponent = CreateDefaultSubobject<UBossChaseComponent>(TEXT("ChaseComponent"));
 	StrafeComponent = CreateDefaultSubobject<UBossStrafeComponent>(TEXT("StrafeComponent"));
+	OrbSpawnComponent = CreateDefaultSubobject<UOrbSpawnComponent>(TEXT("OrbSpawnComponent"));
+
 
 }
 
@@ -56,6 +59,16 @@ float ABossCharacter::TakeDamage(float DamageAmount, FDamageEvent const& DamageE
 		//現在HPをデバッグログで表示
 		FString DebugMsg = FString::Printf(TEXT("HP: %.1f"), CurrentHP);
 		GEngine->AddOnScreenDebugMessage(-1, 1.0f, FColor::Green, DebugMsg);
+	}
+
+	// Orb生成
+	if (OrbSpawnComponent)
+	{
+		if (!bKintaroOnlyEnemy || bCanSpawnOrb)
+		{
+			OrbSpawnComponent->SpawnOrbs(this, MaxHP-CurrentHP);
+		}
+
 	}
 
 	// HPが0になったら死亡処理
@@ -129,6 +142,13 @@ void ABossCharacter::OnDeathMontageEnded(UAnimMontage* Montage, bool bInterrupte
 {
 	// 倒れきった状態で3秒間残してからアクターを破棄する
 	SetLifeSpan(3.0f);
+}
+
+//Orb生成
+void ABossCharacter::SetCanSpawnOrb(bool bEnable)
+{
+	bCanSpawnOrb = bEnable;
+
 }
 
 // Called every frame

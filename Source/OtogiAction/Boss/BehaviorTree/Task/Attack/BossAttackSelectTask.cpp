@@ -48,7 +48,14 @@ EBTNodeResult::Type UBossAttackSelectTask::ExecuteTask(UBehaviorTreeComponent& O
 
 	for (const FBossAttackCandidate* Candidate : AllCandidates)
 	{
-		// 重みが0以下、または距離が範囲外ならスキップ
+		if (!Candidate) continue;
+
+		//無効フラグが立っている場合はスキップ
+		if (!Candidate->bIsEnabled)
+		{
+			continue;
+		}
+		//重みが0以下、または距離が範囲外ならスキップ
 		if (Candidate->Weight <= 0.0f)
 		{
 			continue;
@@ -62,7 +69,7 @@ EBTNodeResult::Type UBossAttackSelectTask::ExecuteTask(UBehaviorTreeComponent& O
 		TotalWeight += Candidate->Weight;
 	}
 
-	//「直前と同じ行動を避ける」処理（有効な候補が2つ以上ある場合のみ除外）
+	//直前と同じ行動を避ける処理（有効な候補が2つ以上ある場合のみ除外）
 	if (bAvoidSameState && ValidCandidates.Num() > 1)
 	{
 		for (int32 i = ValidCandidates.Num() - 1; i >= 0; --i)

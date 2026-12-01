@@ -6,6 +6,7 @@
 #include "GameFramework/Character.h"
 #include "../Component/Move/BossChaseComponent.h"
 #include "../Component/Move/BossStrafeComponent.h"
+#include "OtogiAction/Orb/OrbSpawnComponent.h"
 
 #include "BossCharacter.generated.h"
 
@@ -60,6 +61,19 @@ protected:
 	//死亡時モンタージュ
 	UPROPERTY(EditAnywhere, Category = "Boss|Status")
 	TObjectPtr<UAnimMontage> DeathMontage;
+
+	//Orb関連
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
+	UOrbSpawnComponent* OrbSpawnComponent;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Orb")
+	bool bCanSpawnOrb = false;
+
+	void SetCanSpawnOrb(bool bEnable);
+
+	//SpecialAbility
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, category = "Enemy")
+	bool bKintaroOnlyEnemy = false;
 
 public:	
 	// Called every frame
