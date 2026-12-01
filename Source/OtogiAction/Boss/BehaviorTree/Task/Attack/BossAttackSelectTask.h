@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "BehaviorTree/BTTaskNode.h"
 #include "../../../Status/StateClass.h"
+#include "Engine/DataTable.h"
 
 #include "BossAttackSelectTask.generated.h"
 
@@ -14,7 +15,7 @@
 
 // 距離と重みを含めた抽選候補のデータ構造
 USTRUCT(BlueprintType)
-struct FBossAttackCandidate
+struct FBossAttackCandidate : public FTableRowBase
 {
 	GENERATED_BODY()
 
@@ -62,7 +63,7 @@ protected:
 	
 	//重み付きの抽選リスト
 	UPROPERTY(EditAnywhere, Category = "AI")
-	TArray<FBossAttackCandidate> CandidateList;
+	TObjectPtr<UDataTable> CandidateDataTable;
 	
 	// すべての候補が距離外だった場合のフォールバック（例：移動や接近など）
 	UPROPERTY(EditAnywhere, Category = "AI")
