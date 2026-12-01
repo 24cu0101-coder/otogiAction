@@ -66,6 +66,9 @@ public:
 	//スキル群の選択
 	void SwitchSkillGroup(int32 Direction);
 
+	//指定したスキルを選択
+	void SelectSkillGroup(int32 Index);
+
 	//押したボタンによってスキルを発動する
 	void RequestSkillTrigger(int32 ButtonIndex);
 
