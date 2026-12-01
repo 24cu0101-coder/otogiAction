@@ -14,27 +14,13 @@ UBossAttackSelectTask::UBossAttackSelectTask()
 	TargetActorKey.AddObjectFilter(this, GET_MEMBER_NAME_CHECKED(UBossAttackSelectTask, TargetActorKey), AActor::StaticClass());
 	AIStateKey.AddEnumFilter(this, GET_MEMBER_NAME_CHECKED(UBossAttackSelectTask, AIStateKey), StaticEnum<EEnemyState>());
 
-	// デフォルトの抽選候補（近距離用と中距離用の例）
-	FBossAttackCandidate Normal;
-	Normal.State = EEnemyState::NormalAttack;
-	Normal.Weight = 1.0f;
-	Normal.MinDistance = 0.0f;
-	Normal.MaxDistance = 300.0f;
-
-	FBossAttackCandidate Combo;
-	Combo.State = EEnemyState::ComboAttack;
-	Combo.Weight = 1.5f;
-	Combo.MinDistance = 0.0f;
-	Combo.MaxDistance = 450.0f;
-
-	CandidateList = { Normal, Combo };
 }
 
 EBTNodeResult::Type UBossAttackSelectTask::ExecuteTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory)
 {
 	AAIController* AIController = OwnerComp.GetAIOwner();
 	UBlackboardComponent* BlackboardComp = OwnerComp.GetBlackboardComponent();
-	if (!AIController || !BlackboardComp)
+	if (!AIController || !BlackboardComp || !CandidateDataTable)
 	{
 		return EBTNodeResult::Failed;
 	}
@@ -47,6 +33,11 @@ EBTNodeResult::Type UBossAttackSelectTask::ExecuteTask(UBehaviorTreeComponent& O
 		return EBTNodeResult::Failed;
 	}
 	
+	//DataTableから全行のポインタを取得
+	static const FString ContextString(TEXT("BossAttackSelectContext"));
+	TArray<FBossAttackCandidate*> AllCandidates;
+	CandidateDataTable->GetAllRows<FBossAttackCandidate>(ContextString, AllCandidates);
+
 	//プレイヤーとの水平距離を計算
 	const float DistanceToTarget = FVector::Dist2D(ControlledPawn->GetActorLocation(), TargetActor->GetActorLocation());
 	const EEnemyState CurrentState = static_cast<EEnemyState>(BlackboardComp->GetValueAsEnum(AIStateKey.SelectedKeyName));
@@ -55,20 +46,20 @@ EBTNodeResult::Type UBossAttackSelectTask::ExecuteTask(UBehaviorTreeComponent& O
 	TArray<FBossAttackCandidate> ValidCandidates;
 	float TotalWeight = 0.0f;
 
-	for (const FBossAttackCandidate& Candidate : CandidateList)
+	for (const FBossAttackCandidate* Candidate : AllCandidates)
 	{
 		// 重みが0以下、または距離が範囲外ならスキップ
-		if (Candidate.Weight <= 0.0f)
+		if (Candidate->Weight <= 0.0f)
 		{
 			continue;
 		}
-		if (DistanceToTarget < Candidate.MinDistance || DistanceToTarget > Candidate.MaxDistance)
+		if (DistanceToTarget < Candidate->MinDistance || DistanceToTarget > Candidate->MaxDistance)
 		{
 			continue;
 		}
 
-		ValidCandidates.Add(Candidate);
-		TotalWeight += Candidate.Weight;
+		ValidCandidates.Add(*Candidate);
+		TotalWeight += Candidate->Weight;
 	}
 
 	//「直前と同じ行動を避ける」処理（有効な候補が2つ以上ある場合のみ除外）

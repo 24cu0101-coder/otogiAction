@@ -136,6 +136,14 @@ void ABossCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
+	//プレイヤーとボスの距離
+	if (APawn* PlayerPawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0))
+	{
+		float Distance = GetDistanceTo(PlayerPawn);
+		GEngine->AddOnScreenDebugMessage(1, 5.f, FColor::Green, FString::Printf(TEXT("Distance:%f"), Distance));
+
+	}
+
 }
 
 // Called to bind functionality to input
