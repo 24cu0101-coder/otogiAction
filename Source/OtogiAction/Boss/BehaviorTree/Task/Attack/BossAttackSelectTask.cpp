@@ -38,25 +38,19 @@ EBTNodeResult::Type UBossAttackSelectTask::ExecuteTask(UBehaviorTreeComponent& O
 	TArray<FBossAttackCandidate*> AllCandidates;
 	CandidateDataTable->GetAllRows<FBossAttackCandidate>(ContextString, AllCandidates);
 
-	//プレイヤーとの水平距離を計算
+	//プレイヤーとの水平距離を計算・現在のStateを取得
 	const float DistanceToTarget = FVector::Dist2D(ControlledPawn->GetActorLocation(), TargetActor->GetActorLocation());
 	const EEnemyState CurrentState = static_cast<EEnemyState>(BlackboardComp->GetValueAsEnum(AIStateKey.SelectedKeyName));
 
-	//条件（距離・重み）に合う候補を抽出しつつ、合計の重みを計算
+	//有効な候補のフィルタリング
 	TArray<FBossAttackCandidate> ValidCandidates;
-	float TotalWeight = 0.0f;
-
 	for (const FBossAttackCandidate* Candidate : AllCandidates)
 	{
-		if (!Candidate) continue;
-
-		//無効フラグが立っている場合はスキップ
-		if (!Candidate->bIsEnabled)
+		if (!Candidate)
 		{
 			continue;
 		}
-		//重みが0以下、または距離が範囲外ならスキップ
-		if (Candidate->Weight <= 0.0f)
+		if (!Candidate->bIsEnabled || Candidate->State == EEnemyState::None)
 		{
 			continue;
 		}
@@ -64,26 +58,24 @@ EBTNodeResult::Type UBossAttackSelectTask::ExecuteTask(UBehaviorTreeComponent& O
 		{
 			continue;
 		}
-
+		
 		ValidCandidates.Add(*Candidate);
-		TotalWeight += Candidate->Weight;
 	}
 
-	//直前と同じ行動を避ける処理（有効な候補が2つ以上ある場合のみ除外）
+	//直前と同じ行動を避ける処理
 	if (bAvoidSameState && ValidCandidates.Num() > 1)
 	{
-		for (int32 i = ValidCandidates.Num() - 1; i >= 0; --i)
+		for (int32 i = ValidCandidates.Num() - 1;i >= 0; --i)
 		{
 			if (ValidCandidates[i].State == CurrentState)
 			{
-				TotalWeight -= ValidCandidates[i].Weight;
 				ValidCandidates.RemoveAt(i);
 			}
 		}
 	}
 
-	//有効な候補が1つもない場合の処理（距離が遠すぎる等）
-	if (ValidCandidates.IsEmpty() || TotalWeight <= 0.0f)
+	//有効な候補が一つもない場合のフォールバック処理
+	if (ValidCandidates.IsEmpty())
 	{
 		if (FallbackState != EEnemyState::None)
 		{
@@ -93,26 +85,32 @@ EBTNodeResult::Type UBossAttackSelectTask::ExecuteTask(UBehaviorTreeComponent& O
 		return EBTNodeResult::Failed;
 	}
 
-	//重み付きランダム選出
-	float RandomValue = FMath::FRandRange(0.0f, TotalWeight);
-	EEnemyState SelectedState = ValidCandidates.Last().State;
+	//各候補のスコアを算出して配列に格納
+	TArray<FScoredAttackCandidate> ScoredCandidates;
+	ScoredCandidates.Reserve(ValidCandidates.Num());
 
 	for (const FBossAttackCandidate& Candidate : ValidCandidates)
 	{
-		if (RandomValue <= Candidate.Weight)
+		//距離の適正度を算出
+		const float MidDistance = (Candidate.MinDistance + Candidate.MaxDistance) * 0.5f;
+		const float HalfRange = (Candidate.MaxDistance - Candidate.MinDistance) * 0.5f;
+
+		float DistanceFitness = 1.0f;
+		if (HalfRange > KINDA_SMALL_NUMBER)
 		{
-			SelectedState = Candidate.State;
-			break;
+			const float DiffFromMid = FMath::Abs(DistanceToTarget - MidDistance);
+			DistanceFitness = FMath::Clamp(1.0f - (DiffFromMid / HalfRange), 0.0f, 1.0f);
 		}
-		RandomValue -= Candidate.Weight;
+
+		// スコア計算: (距離の適正度 * 0.5) + ランダムな数値
+		const float RandomScore = FMath::FRandRange(0.0f, MaxRandomScore);
+		const float TotalScore = (DistanceFitness * 0.5f) + RandomScore;
+
+		ScoredCandidates.Add({ Candidate.State, TotalScore });
 	}
-
-	// Blackboardに選定結果（Enum）を書き込む
-	BlackboardComp->SetValueAsEnum(AIStateKey.SelectedKeyName, static_cast<uint8>(SelectedState));
-
-	//プレイヤーとの距離、有力候補、現在のStateを確認
-	UE_LOG(LogTemp, Warning, TEXT("Dist2D: %f, ValidCount: %d, CurrentState: %d"),
-		DistanceToTarget, ValidCandidates.Num(), static_cast<int32>(CurrentState));
+	///////////////////////////////////////////
+	//ここから
+	//////////////////////////////////////////
 
 	return EBTNodeResult::Succeeded;
 }
