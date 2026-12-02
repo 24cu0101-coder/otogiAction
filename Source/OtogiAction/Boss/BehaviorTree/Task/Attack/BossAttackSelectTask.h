@@ -23,21 +23,24 @@ struct FBossAttackCandidate : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI")
 	EEnemyState State = EEnemyState::NormalAttack;
 
-	//選出の重み（大きいほど選ばれやすい）
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI", meta = (ClampMin = "0.0"))
-	float Weight = 1.0f;
-
-	//この攻撃が有効になる最小距離（cm）
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI", meta = (ClampMin = "0.0"))
+	//この攻撃が有効になる最小距離
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI")
 	float MinDistance = 0.0f;
 
-	//この攻撃が有効になる最大距離（cm）
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI", meta = (ClampMin = "0.0"))
+	//この攻撃が有効になる最大距離
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI")
 	float MaxDistance = 1000.0f;
-
+	
 	//選出パターンに含めるかどうか
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI")
 	bool bIsEnabled = false;
+};
+
+//スコア算出用の一時的な構造体
+struct FScoredAttackCandidate 
+{
+	EEnemyState State = EEnemyState::None;
+	float Score = 0.0f;
 };
 
 UCLASS()
@@ -64,12 +67,21 @@ protected:
 	// 直前と同じStateを連続で選ばないようにするかどうか
 	UPROPERTY(EditAnywhere, Category = "AI")
 	bool bAvoidSameState = true;
-	
-	//重み付きの抽選リスト
+
+	//候補リスト
 	UPROPERTY(EditAnywhere, Category = "AI")
 	TObjectPtr<UDataTable> CandidateDataTable;
-	
-	// すべての候補が距離外だった場合のフォールバック（例：移動や接近など）
+
+	//全ての候補が距離外だった場合のフォールバック
 	UPROPERTY(EditAnywhere, Category = "AI")
-	EEnemyState FallbackState = EEnemyState::None;
+	EEnemyState FallbackState = EEnemyState::Strafe;
+
+	//スコアに加算するランダムな数値の最大値
+	UPROPERTY(EditAnywhere, Category = "AI|Score", meta = (ClampMin = "0.0"))
+	float MaxRandomScore = 0.5f;
+
+	//スコア順に並んだ配列の何番目を選ぶか
+	UPROPERTY(EditAnywhere, Category = "AI|Score", meta = (ClampMin = "0"))
+	int32 SelectRankIndex = 0;
+	
 };
