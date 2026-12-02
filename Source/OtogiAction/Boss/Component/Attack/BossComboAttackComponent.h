@@ -3,7 +3,9 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "OtogiAction/Boss/Main/BossCharacter.h"
 #include "../Base/BossBaseAttackComponent.h"
+#include "BehaviorTree/BlackboardComponent.h"
 #include "BossComboAttackComponent.generated.h"
 
 /**
@@ -13,9 +15,20 @@ UCLASS(Blueprintable, ClassGroup = (Custom), meta = (BlueprintSpawnableComponent
 class OTOGIACTION_API UBossComboAttackComponent : public UBossBaseAttackComponent
 {
 	GENERATED_BODY()
-	
+
+	UBossComboAttackComponent();
+
+
 public:
 	virtual void StartAttack_Implementation() override;
 	virtual void EndAttack_Implementation() override;
+
+private:
+
+	void BossDirection();
+
+	UBlackboardComponent* m_blackboardComp;
+
+	ABossCharacter* m_bossCharacter;
 
 };

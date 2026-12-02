@@ -9,8 +9,6 @@
 #include "OtogiAction/PlayerCharacter/PlayerComponent/InputBuffer/InputBufferComponent.h"
 #include "PlayerTargetComponent.h"
 
-
-
 UPlayerDodgeComponent::UPlayerDodgeComponent()
 {
 	PrimaryComponentTick.bCanEverTick = true;	
