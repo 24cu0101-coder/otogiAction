@@ -18,4 +18,17 @@ public:
 	virtual void StartAttack_Implementation() override;
 	virtual void EndAttack_Implementation() override;
 
+	//AnimNotifyから呼び出すバックステップ実行関数
+	UFUNCTION(BlueprintCallable, Category = "Attack|Backstep")
+	void ExecuteBackstep();
+
+protected:
+	//後方への移動速度
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Attack|Backstep")
+	float BackstepBackwardSpeed = 1200.0f;
+
+	//上方向への跳躍速度
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Attack|Backstep")
+	float BackstepUpwardSpeed = 300.0f;
+
 };
