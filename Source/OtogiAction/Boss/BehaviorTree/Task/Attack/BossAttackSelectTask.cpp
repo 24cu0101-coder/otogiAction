@@ -32,7 +32,7 @@ EBTNodeResult::Type UBossAttackSelectTask::ExecuteTask(UBehaviorTreeComponent& O
 	{
 		return EBTNodeResult::Failed;
 	}
-	
+
 	//DataTableから全行のポインタを取得
 	static const FString ContextString(TEXT("BossAttackSelectContext"));
 	TArray<FBossAttackCandidate*> AllCandidates;
@@ -58,7 +58,7 @@ EBTNodeResult::Type UBossAttackSelectTask::ExecuteTask(UBehaviorTreeComponent& O
 		{
 			continue;
 		}
-		
+
 		ValidCandidates.Add(*Candidate);
 	}
 
@@ -108,9 +108,18 @@ EBTNodeResult::Type UBossAttackSelectTask::ExecuteTask(UBehaviorTreeComponent& O
 
 		ScoredCandidates.Add({ Candidate.State, TotalScore });
 	}
-	///////////////////////////////////////////
-	//ここから
-	//////////////////////////////////////////
+
+	//スコアが高い順にソート
+	ScoredCandidates.Sort([](const FScoredAttackCandidate& A, const FScoredAttackCandidate& B) {
+		return A.Score > B.Score;
+	});
+
+	//指定されたインデックスの要素を取得
+	const int32 SafeIndex = FMath::Clamp(SelectRankIndex, 0, ScoredCandidates.Num() - 1);
+	const EEnemyState SelectedState = ScoredCandidates[SafeIndex].State;
+
+	//Blackboardに選定結果を書き込む
+	BlackboardComp->SetValueAsEnum(AIStateKey.SelectedKeyName, static_cast<uint8>(SelectedState));
 
 	return EBTNodeResult::Succeeded;
 }
