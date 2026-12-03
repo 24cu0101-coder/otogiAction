@@ -20,12 +20,18 @@ class OTOGIACTION_API UBossComboAttackComponent : public UBossBaseAttackComponen
 
 
 public:
+
+	virtual void BeginPlay() override;
+
 	virtual void StartAttack_Implementation() override;
 	virtual void EndAttack_Implementation() override;
 
+	UFUNCTION(BlueprintCallable, Category = "BossAttack")
+	void BossDirection() ;
+
+
 private:
 
-	void BossDirection();
 
 	UBlackboardComponent* m_blackboardComp;
 
