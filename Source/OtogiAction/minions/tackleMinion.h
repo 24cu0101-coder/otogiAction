@@ -29,8 +29,8 @@ protected:
 
     virtual void Tick(float DeltaTime) override;
 
-    // 現在の行動状態
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tackle")
+    // 現在の状態
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Tackle")
     ETackleState TackleState = ETackleState::Idle;
 
     // チャージ時間
@@ -49,17 +49,30 @@ protected:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tackle")
     float RestDuration = 3.0f;
 
-    // 背後から受けるダメージ倍率
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tackle")
-    float BackDamageMultiplier = 3.0f;
+    // チャージモーション
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tackle|Animation")
+    UAnimMontage* ChargeMontage;
 
-    // 突進開始時のPlayer座標
+    // 突進モーション
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tackle|Animation")
+    UAnimMontage* TackleMontage;
+
+    // 休憩モーション
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tackle|Animation")
+    UAnimMontage* RestMontage;
+
+    // Playerの位置
     FVector TargetLocation;
 
     // 突進開始位置
     FVector StartLocation;
 
-    // タイマー
+    // 状態経過時間
     float StateTimer = 0.0f;
+
+    // 各状態の処理
+    void StartCharging();
+    void StartTackle();
+    void StartResting();
 
 };
