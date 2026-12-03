@@ -17,6 +17,7 @@ enum class EEnemyState : uint8
 	LongRangeAttack UMETA(DisplayName = "LongRangeAttack"),
 	DelayAttack UMETA(DisplayName = "DelayAttack"),
 	PushAttack UMETA(DisplayName = "PushAttack"),
+	BackstepAttack UMETA(DisplayName = "BackstepAttack"),
 	None UMETA(DisplayName = "None")
 };
 

@@ -36,6 +36,8 @@ public:
 
 protected:
 
+	
+
 	//ジャスト回避のアニメーションモンタージュ
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Montage")
 	UAnimMontage* JustDodgeMontage;

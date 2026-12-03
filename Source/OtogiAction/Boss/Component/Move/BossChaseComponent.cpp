@@ -86,7 +86,7 @@ void UBossChaseComponent::SetTrackingEnabled(bool bEnable)
 }
 
 //追跡しているかのフラグを返す関数
-bool UBossChaseComponent::GetChaseFlg()
+bool UBossChaseComponent::GetChaseFlg()const
 {
     return bIsTrackingEnable;
 }
@@ -105,6 +105,19 @@ void UBossChaseComponent::SetTargetPlayer()
 //追跡処理の実行
 void UBossChaseComponent::TrackingPlayer()
 {
+    if (!CachedAIController || !TargetActor)
+    {
+        return;
+    }
+
+    //すでに指定距離以内にいる場合は移動を止めて追跡しない
+    if (IsWithinAcceptanceRadius(AcceptanceRadius))
+    {
+        CachedAIController->StopMovement();
+        return;
+    }
+
+    //一定距離離れていたらプレイヤーを追尾
     if (CachedAIController && TargetActor)
     {
         // AIControllerのMoveToActorを呼び出し、ナビメッシュ経由でプレイヤーを追尾

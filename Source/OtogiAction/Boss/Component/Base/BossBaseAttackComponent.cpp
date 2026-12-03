@@ -17,7 +17,6 @@ UBossBaseAttackComponent::UBossBaseAttackComponent()
 	// ...
 }
 
-
 // Called when the game starts
 void UBossBaseAttackComponent::BeginPlay()
 {
@@ -26,8 +25,6 @@ void UBossBaseAttackComponent::BeginPlay()
 	// ...
 	
 }
-
-
 
 // Called every frame
 void UBossBaseAttackComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
