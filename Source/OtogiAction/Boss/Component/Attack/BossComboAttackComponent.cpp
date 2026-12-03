@@ -53,10 +53,10 @@ void UBossComboAttackComponent::BossDirection()
 
 	if (!Target)
 	{
-		//UE_LOG(LogTemp, Warning, TEXT("【UBossComboAttackComponent.cpp】:ee"));
+		UE_LOG(LogTemp, Warning, TEXT("【UBossComboAttackComponent.cpp】:NoTarget"));
 		return;
 	}
-	//UE_LOG(LogTemp, Warning, TEXT("【UBossComboAttackComponent.cpp】:ddd"));
+	UE_LOG(LogTemp, Warning, TEXT("【UBossComboAttackComponent.cpp】:TargetAruyo"));
 	
 
 	FVector BossDerection = (Target->GetActorLocation() - m_bossCharacter->GetActorLocation());
