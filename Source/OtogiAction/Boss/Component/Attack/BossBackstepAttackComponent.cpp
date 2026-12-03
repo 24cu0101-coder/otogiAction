@@ -2,6 +2,7 @@
 
 
 #include "BossBackstepAttackComponent.h"
+#include "GameFramework/Character.h"
 
 void UBossBackstepAttackComponent::StartAttack_Implementation()
 {
@@ -32,4 +33,23 @@ void UBossBackstepAttackComponent::EndAttack_Implementation()
 {
 	// 親クラスの処理を実行
 	Super::EndAttack_Implementation();
+}
+
+//Backstep実行関数
+void UBossBackstepAttackComponent::ExecuteBackstep()
+{
+	ACharacter* OwnerCharacter = Cast<ACharacter>(GetOwner());
+	if (!OwnerCharacter)
+	{
+		return;
+	}
+
+	//キャラクターの正面の逆方向を取得
+	const FVector BackwardDir = -OwnerCharacter->GetActorForwardVector();
+
+	//後ろ方向と上方向の速度ベクトルを合成
+	const FVector LaunchVelocity = (BackwardDir * BackstepBackwardSpeed) + FVector(0.0f, 0.0f, BackstepUpwardSpeed);
+
+	//既存の移動速度を上書きして後ろへ飛ばす
+	OwnerCharacter->LaunchCharacter(LaunchVelocity, true, true);
 }

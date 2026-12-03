@@ -3,12 +3,35 @@
 
 #include "BossComboAttackComponent.h"
 #include "BehaviorTree/BlackboardComponent.h"
+#include "AIController.h"
+#include "GameFramework/Pawn.h"
 
 UBossComboAttackComponent::UBossComboAttackComponent()
 {
-	m_blackboardComp = CreateDefaultSubobject<UBlackboardComponent>(TEXT("UBossComboAttackComponent"));
+}
+
+void UBossComboAttackComponent::BeginPlay()
+{
+	Super::BeginPlay();
 
 	m_bossCharacter = Cast <ABossCharacter>(GetOwner());
+
+	if (m_bossCharacter)
+	{
+		if (AAIController* AICon = Cast<AAIController>(m_bossCharacter->GetController()))
+		{
+			m_blackboardComp = AICon->GetBlackboardComponent();
+		}
+	}
+
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("【UBossComboAttackComponent.cpp】:fasfdas"));
+
+	}
+
+
+
 }
 
 //攻撃開始関数
@@ -37,28 +60,25 @@ void UBossComboAttackComponent::StartAttack_Implementation()
 		// 再生に失敗した場合は攻撃状態をリセット
 		EndAttack();
 	}
-
-	BossDirection();
-
 }
 
 void UBossComboAttackComponent::BossDirection()
 {
 	if (!m_blackboardComp) return;
 
+	// ブラックボードのtargetを取得
 	UObject* TargetOb = m_blackboardComp->GetValueAsObject(FName("TargetActor"));
 	AActor* Target = Cast<AActor>(TargetOb);
 
 	//UE_LOG(LogTemp, Warning, TEXT("【UBossComboAttackComponent.cpp】:DodgeLocationStart"));
 
+	// targetいないなら何もしない
 	if (!Target)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("【UBossComboAttackComponent.cpp】:NoTarget"));
 		return;
 	}
-	UE_LOG(LogTemp, Warning, TEXT("【UBossComboAttackComponent.cpp】:TargetAruyo"));
-	
 
+	// ボスの向きをプレイヤーに向ける
 	FVector BossDerection = (Target->GetActorLocation() - m_bossCharacter->GetActorLocation());
 	BossDerection.Z = 0.0f;
 	BossDerection.Normalize();
