@@ -250,7 +250,7 @@ void APlayerCharacter::BeginPlay()
 		if (SkillCircle)
 		{
 			SkillCircle->AddToViewport();
-			SkillCircle->SetVisibility(ESlateVisibility::Hidden);
+			SkillCircle->SetMenuOpen(false);
 		}
 	}	
 	if (StatusComp)
@@ -572,34 +572,23 @@ void APlayerCharacter::OnSkillMenuStarted(const FInputActionValue& Value)
 {
 	bIsSkillMenuOpen = true;
 
-	// 現在選択中のスキルを初期選択にする
 	if (SkillComp)
 	{
 		SelectedSkillIndex = SkillComp->GetCurrentGroupPointer();
 	}
-	else
-	{
-		SelectedSkillIndex = -1;
-	}
 
 	if (SkillCircle)
 	{
-		SkillCircle->SetVisibility(ESlateVisibility::Visible);
-
-		if (SelectedSkillIndex >= 0)
-		{
-			SkillCircle->UpdateSkillCircle(SelectedSkillIndex);
-		}
+		SkillCircle->SetMenuOpen(true);
+		SkillCircle->UpdateSkillCircle(SelectedSkillIndex);
 	}
 }
-
 
 // ボタンを離したらスキルを決定
 void APlayerCharacter::OnSkillMenuCompleted(const FInputActionValue& Value)
 {
 	bIsSkillMenuOpen = false;
 
-	// 選択したスキル群を確定
 	if (SkillComp && SelectedSkillIndex >= 0)
 	{
 		SkillComp->SelectSkillGroup(SelectedSkillIndex);
@@ -607,16 +596,10 @@ void APlayerCharacter::OnSkillMenuCompleted(const FInputActionValue& Value)
 
 	if (SkillCircle)
 	{
-		SkillCircle->SetVisibility(ESlateVisibility::Hidden);
+		SkillCircle->SetMenuOpen(false);
 	}
-
-	UE_LOG(LogTemp, Warning,
-		TEXT("Skill Menu Closed. Selected Index: %d"),
-		SelectedSkillIndex);
 }
-
 // 右スティックでスキルを選択
-
 void APlayerCharacter::OnSkillMenuAxis(const FInputActionValue& Value)
 {
 	if (!bIsSkillMenuOpen)
@@ -627,13 +610,9 @@ void APlayerCharacter::OnSkillMenuAxis(const FInputActionValue& Value)
 	// 右スティックの入力値を取得
 	FVector2D StickValue = Value.Get<FVector2D>();
 
-	// 入力値をログに表示する
-	UE_LOG(LogTemp, Warning,
-		TEXT("RightStick X=%f / Y=%f"),
-		StickValue.X,
-		StickValue.Y);
+	UE_LOG(LogTemp, Warning,TEXT("RightStick X=%f / Y=%f"),StickValue.X,StickValue.Y);
 
-	// スティックを十分に倒していない場合は無視
+	// スティックを十分に倒していない場合
 	if (StickValue.Size() < 0.5f)
 	{
 		return;
@@ -641,31 +620,35 @@ void APlayerCharacter::OnSkillMenuAxis(const FInputActionValue& Value)
 
 	int32 NewIndex = -1;
 
-	// 左右・上下のうち、大きく倒した方向を判定
+	// 左右判定
 	if (FMath::Abs(StickValue.X) > FMath::Abs(StickValue.Y))
 	{
 		if (StickValue.X < 0.0f)
 		{
-			NewIndex = 1; // 左：かぐや
+			// 左：かぐや
+			NewIndex = 1; 
 		}
 		else
 		{
-			NewIndex = 2; // 右：浦島
+			// 右：浦島
+			NewIndex = 2; 
 		}
 	}
+	// 上下判定
 	else
 	{
-		if (StickValue.Y > 0.0f)
+		if (StickValue.Y < 0.0f)
 		{
-			NewIndex = 0; // 上：金太郎
+			// 上：金太郎
+			NewIndex = 0; 
 		}
-		else if (StickValue.Y < 0.0f)
+		else
 		{
-			NewIndex = 0; // 上：金太郎（軸の向きが逆の場合）
+			return; 
 		}
 	}
 
-	if (NewIndex == -1 || SelectedSkillIndex == NewIndex)
+	if (SelectedSkillIndex == NewIndex)
 	{
 		return;
 	}

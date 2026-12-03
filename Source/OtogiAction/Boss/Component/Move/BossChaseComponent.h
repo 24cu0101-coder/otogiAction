@@ -4,7 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
-#include "../../PlayerCharacter/PlayerCharacter.h"
+#include "../../../PlayerCharacter/PlayerCharacter.h"
 
 #include "BossChaseComponent.generated.h"
 
@@ -33,7 +33,7 @@ public:
 	void SetTrackingEnabled(bool bEnable);
 
 	//追跡しているかのフラグを返す関数
-	bool GetChaseFlg();
+	bool GetChaseFlg()const;
 
 	//実際の移動命令を実行する関数
 	void TrackingPlayer();
@@ -41,7 +41,7 @@ public:
 	// プレイヤーに指定距離以内まで近づいたか判定する
 	bool IsWithinAcceptanceRadius(float Radius) const;
 
-	// 追跡の停止・完了判定に使うデフォルト距離
+	//この値より離れていたら追跡し、いないなら停止する閾値
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Chase")
 	float AcceptanceRadius = 150.0f;
 
