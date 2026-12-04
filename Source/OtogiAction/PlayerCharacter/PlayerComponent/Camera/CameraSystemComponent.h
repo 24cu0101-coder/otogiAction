@@ -98,6 +98,14 @@ public:
 	// 通常カメラへ戻す処理
 	void UpdateReturnToNormalCamera(float DeltaTime);
 
+	//キャラクターの正面へカメラを戻す
+	UFUNCTION(BlueprintCallable, Category = "Camera|Recenter")
+	void RequestCameraRecenter();
+
+	//カメラ補正を一時停止する
+	UFUNCTION(BlueprintCallable, Category = "Camera|Recenter")
+	void SetCameraRecenterSuspended(bool bSuspended);
+
 	//現在のターゲットを取得
 	UFUNCTION(BlueprintPure, Category = "Camera|Target")
 	AActor* GetCurrentTarget() const;
@@ -178,4 +186,30 @@ private:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly,Category = "Camera|Settings",meta = (AllowPrivateAccess = "true"))
 	FCameraSetting BossBattleCameraSetting;
+
+	// カメラリセンターの更新処理
+	void UpdateCameraRecenter(float DeltaTime);
+
+	// リセンター可能か判定
+	bool CanRecenterCamera() const;
+
+	// リセンター状態を初期化
+	void ResetRecenterState();
+
+	// リセンター時の補間速度
+	UPROPERTY(EditAnywhere, Category = "Camera|Recenter",meta = (ClampMin = "0.1"))
+	float ManualRecenterInterpSpeed = 10.0f;
+
+	// カメラ入力のデッドゾーン
+	UPROPERTY(EditAnywhere, Category = "Camera|Recenter",meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float CameraInputDeadZone = 0.05f;
+
+	// リセンター中か
+	bool bIsRecentering = false;
+
+	// リセンターの一時停止
+	bool bRecenterSuspended = false;
+
+	// リセンターの目標角度
+	float RecenterTargetYaw = 0.0f;
 };

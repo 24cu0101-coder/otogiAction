@@ -7,6 +7,7 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Camera/CameraComponent.h"
+#include "GameFramework/Controller.h"
 
 //コンストラクタ
 UCameraSystemComponent::UCameraSystemComponent()
@@ -73,28 +74,31 @@ void UCameraSystemComponent::TickComponent(float DeltaTime, ELevelTick TickType,
 {
 	Super::TickComponent(DeltaTime,TickType,ThisTickFunction);
 
-	//カメラ設定適応
+	// カメラ設定適用
 	ApplyCameraSetting(DeltaTime);
 
-	//カメラモード
 	switch (CurrentCameraMode)
 	{
 	case ECameraMode::Normal:
 
+		// ターゲットロック解除後の復帰処理
 		if (bReturningToNormalCamera)
 		{
 			UpdateReturnToNormalCamera(DeltaTime);
 		}
-		
-		break;
+		else
+		{
+			// カメラリセンターの更新
+			UpdateCameraRecenter(DeltaTime);
+		}
 
+		break;
 
 	case ECameraMode::TargetLock:
 
 		UpdateTargetLockCamera(DeltaTime);
 
 		break;
-
 
 	case ECameraMode::BossBattle:
 
@@ -132,9 +136,24 @@ void UCameraSystemComponent::CameraMove(const FVector2D& InputValue)
 {
 	if (!MoveCameraComp) return;
 
-	// 通常カメラへ復帰中は操作しない
+	// カメラ操作禁止中
+	if (bRecenterSuspended) return;
+
+	// 通常カメラへの復帰中
 	if (bReturningToNormalCamera) return;
 
+	// ターゲットロック中
+	if (CurrentCameraMode == ECameraMode::TargetLock)
+		return;
+
+	// 微小な入力を無視
+	if (InputValue.SizeSquared() <= FMath::Square(CameraInputDeadZone))
+		return;
+
+	// カメラ操作が行われたらリセンターを中断
+	ResetRecenterState();
+
+	// 通常のカメラ操作
 	MoveCameraComp->CameraMove(InputValue);
 }
 
@@ -195,6 +214,8 @@ void UCameraSystemComponent::ToggleTargetLock()
 void UCameraSystemComponent::ResetNormalCamera()
 {
 	if (!SpringArmComp || !CameraComp)return;
+
+	ResetRecenterState();
 
 	ACharacter* OwnerCharacter = Cast<ACharacter>(GetOwner());
 
@@ -351,9 +372,17 @@ void UCameraSystemComponent::SetCameraMode(ECameraMode NewMode)
 		return;
 	}
 
+	//中央復帰状態を初期化
+	ResetRecenterState();
+
 	CurrentCameraMode = NewMode;
 
-	UE_LOG(LogTemp,Log,TEXT("Camera Mode Changed : %d"),static_cast<int32>(CurrentCameraMode));
+	UE_LOG(
+		LogTemp,
+		Log,
+		TEXT("Camera Mode Changed : %d"),
+		static_cast<int32>(CurrentCameraMode)
+	);
 }
 
 //ターゲットをセット
@@ -413,8 +442,33 @@ void UCameraSystemComponent::UpdateReturnToNormalCamera(float DeltaTime)
 
 		bReturningToNormalCamera = false;
 
+		ResetRecenterState();
+
 		UE_LOG(LogTemp,Warning,TEXT("===== CAMERA RETURN COMPLETE ====="));
 	}
+}
+
+void UCameraSystemComponent::RequestCameraRecenter()
+{
+	if (!CanRecenterCamera()) return;
+
+	// キャラクターの正面方向を取得
+	RecenterTargetYaw =
+		GetOwner()->GetActorRotation().Yaw;
+
+	// リセンター開始
+	bIsRecentering = true;
+}
+
+
+void UCameraSystemComponent::SetCameraRecenterSuspended(bool bSuspended)
+{
+	if (bRecenterSuspended == bSuspended)
+		return;
+
+	bRecenterSuspended = bSuspended;
+
+	ResetRecenterState();
 }
 
 //ターゲットを取得
@@ -477,4 +531,68 @@ FCameraSetting UCameraSystemComponent::GetCurrentCameraSetting() const
 	}
 
 	return NormalCameraSetting;
+}
+
+void UCameraSystemComponent::UpdateCameraRecenter(float DeltaTime)
+{
+	// リセンター中でなければ処理しない
+	if (!bIsRecentering) return;
+
+	// リセンター可能か判定
+	if (!CanRecenterCamera())
+	{
+		ResetRecenterState();
+		return;
+	}
+
+	// SpringArmを目標方向に補間回転
+	const bool bFinished =
+		MoveCameraComp->RotateSpringArmYaw(RecenterTargetYaw,DeltaTime,ManualRecenterInterpSpeed);
+
+	// 回転が完了したら終了
+	if (bFinished)
+	{
+		ResetRecenterState();
+	}
+}
+
+bool UCameraSystemComponent::CanRecenterCamera() const
+{
+	if (!SpringArmComp || !CameraComp || !MoveCameraComp)
+		return false;
+
+	// 通常カメラ以外では実行しない
+	if (CurrentCameraMode != ECameraMode::Normal)
+		return false;
+
+	// 通常カメラ復帰中
+	if (bReturningToNormalCamera)
+		return false;
+
+	// 一時停止中
+	if (bRecenterSuspended)
+		return false;
+
+	// カメラがSpringArmにアタッチされているか
+	if (CameraComp->GetAttachParent() != SpringArmComp.Get())
+		return false;
+
+	const ACharacter* Character =Cast<ACharacter>(GetOwner());
+
+	if (!Character || !Character->IsLocallyControlled())
+		return false;
+
+	const AController* Controller =Character->GetController();
+
+	if (!Controller || Controller->IsLookInputIgnored())
+		return false;
+
+	return true;
+}
+
+void UCameraSystemComponent::ResetRecenterState()
+{
+	bIsRecentering = false;
+
+	RecenterTargetYaw = 0.0f;
 }
