@@ -13,8 +13,6 @@ void UBossLongRangeAttackComponent::StartAttack_Implementation()
 	{
 		UE_LOG(LogTemp, Log, TEXT("LongRange Montage Played!"));
 
-		//// 攻撃開始と同時にボーンからエフェクトを出す場合（追従あり）
-		//SpawnAttackEffectAtBone(MuzzleEffect, MuzzleBoneName, true);
 	}
 	else
 	{
