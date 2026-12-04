@@ -33,6 +33,9 @@
 #include "../Component/Audio/BGMManager.h"
 #include "Components/SceneComponent.h"
 #include "../UI/TargetLockWidget.h"
+#include "../OtogiActionGameModeBase.h"
+#include "../GameFlow/Checkpoint/CheckpointManager.h"
+#include "GameFramework/CharacterMovementComponent.h"
 
 //コンストラクタ
 APlayerCharacter::APlayerCharacter()
@@ -878,5 +881,41 @@ void APlayerCharacter::OnDeath()
 	{
 		DeathComp->Dead();
 	}
+}
+
+void APlayerCharacter::DebugReturnToCheckpoint()
+{
+#if !UE_BUILD_SHIPPING
+
+	// GameModeの取得
+	AOtogiActionGameModeBase* GM =
+		GetWorld()->GetAuthGameMode<AOtogiActionGameModeBase>();
+
+	if (!GM) return;
+
+	// CheckpointManagerの取得
+	ACheckPointManager* Manager =
+		GM->GetCheckPointManager();
+
+	if (!IsValid(Manager)) return;
+
+	// チェックポイントの存在確認
+	if (!Manager->HasCheckPoint()) return;
+
+	// リスポーン座標の取得
+	const FTransform RespawnTransform =
+		Manager->GetRespawnTransform();
+
+	// チェックポイントへ移動
+	if (TeleportTo(
+		RespawnTransform.GetLocation(),
+		RespawnTransform.Rotator()))
+	{
+		// 移動速度のリセット
+		GetCharacterMovement()->StopMovementImmediately();
+
+		}
+
+#endif
 }
 
