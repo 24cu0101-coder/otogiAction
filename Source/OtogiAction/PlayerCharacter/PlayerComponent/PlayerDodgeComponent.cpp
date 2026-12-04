@@ -8,6 +8,7 @@
 #include "OtogiAction/GameFlow/Actor/TutorialActor.h"
 #include "OtogiAction/PlayerCharacter/PlayerComponent/InputBuffer/InputBufferComponent.h"
 #include "PlayerTargetComponent.h"
+#include "Kismet/GameplayStatics.h"
 
 UPlayerDodgeComponent::UPlayerDodgeComponent()
 {

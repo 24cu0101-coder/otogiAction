@@ -6,6 +6,9 @@
 #include "Components/ActorComponent.h"
 #include "BossBaseAttackComponent.generated.h"
 
+class UNiagaraSystem;
+class UNiagaraComponent;
+
 // 攻撃終了を外部（BT Taskなど）に通知するためのデリゲート宣言
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnAttackEndedSignature);
 
@@ -45,6 +48,16 @@ protected:
 	// 子クラスからモンタージュを再生するための共通ヘルパー関数
 	UFUNCTION(BlueprintCallable, Category = "Attack|Animation")
 	bool PlayAttackMontage(UAnimMontage* MontageToPlay, float PlayRate = 1.0f, FName StartSectionName = NAME_None);
+
+	// 【追加】指定したボーン（またはソケット）からNiagaraエフェクトを発生させる共通ヘルパー関数
+	UFUNCTION(BlueprintCallable, Category = "Attack|Effect")
+	UNiagaraComponent* SpawnAttackEffectAtBone(
+		UNiagaraSystem* EffectSystem,
+		FName BoneName,
+		bool bAttach = true,
+		FVector LocationOffset = FVector::ZeroVector,
+		FRotator RotationOffset = FRotator::ZeroRotator
+	);
 
 	UPROPERTY()
 	TObjectPtr<UAnimMontage> CurrentPlayingMontage;
