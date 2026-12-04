@@ -6,6 +6,8 @@
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimMontage.h"
 #include "AnimNodes/AnimNode_RandomPlayer.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraComponent.h"
 
 // Sets default values for this component's properties
 UBossBaseAttackComponent::UBossBaseAttackComponent()
@@ -83,6 +85,61 @@ bool UBossBaseAttackComponent::PlayAttackMontage(UAnimMontage* MontageToPlay, fl
 		}
 	}
 	return false;
+}
+
+//ボーンからエフェクトを発生させる関数
+UNiagaraComponent* UBossBaseAttackComponent::SpawnAttackEffectAtBone(UNiagaraSystem* EffectSystem, FName BoneName, bool bAttach, FVector LocationOffset, FRotator RotationOffset)
+{
+	if (!EffectSystem)
+	{
+		return nullptr;
+	}
+
+	if (ACharacter* OwnerCharacter = Cast<ACharacter>(GetOwner()))
+	{
+		if (USkeletalMeshComponent* MeshComp = OwnerCharacter->GetMesh())
+		{
+			// 指定されたボーン（またはソケット）が存在するかチェック
+			if (!MeshComp->DoesSocketExist(BoneName))
+			{
+				UE_LOG(LogTemp, Warning, TEXT("SpawnAttackEffectAtBone: Bone or Socket '%s' does not exist on %s"),
+					*BoneName.ToString(), *OwnerCharacter->GetName());
+				return nullptr;
+			}
+
+			if (bAttach)
+			{
+				// ボーンにアタッチして追従させる（チャージエフェクトなど）
+				return UNiagaraFunctionLibrary::SpawnSystemAttached(
+					EffectSystem,
+					MeshComp,
+					BoneName,
+					LocationOffset,
+					RotationOffset,
+					EAttachLocation::KeepRelativeOffset,
+					true
+				);
+			}
+			else
+			{
+				// その場のワールド座標に発生させる（発射時のマズルフラッシュや衝撃波など）
+				const FTransform SocketTransform = MeshComp->GetSocketTransform(BoneName, RTS_World);
+				const FVector SpawnLocation = SocketTransform.TransformPosition(LocationOffset);
+				const FRotator SpawnRotation = (SocketTransform.GetRotation() * RotationOffset.Quaternion()).Rotator();
+
+				return UNiagaraFunctionLibrary::SpawnSystemAtLocation(
+					GetWorld(),
+					EffectSystem,
+					SpawnLocation,
+					SpawnRotation,
+					FVector(1.0f),
+					true
+				);
+			}
+		}
+	}
+
+	return nullptr;
 }
 
 //モンタージュ終了時のコールバック

@@ -8,6 +8,7 @@
 #include "Animation/AnimInstance.h"
 #include "Abilities/Tasks/AbilityTask_ApplyRootMotionConstantForce.h"
 #include "OtogiAction/PlayerCharacter/PlayerCharacter.h"
+#include "Kismet/GameplayStatics.h"
 
 //コンストラクタ
 UGANormalAttack::UGANormalAttack():

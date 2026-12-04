@@ -8,6 +8,9 @@
 #include "OtogiAction/Orb/OrbActor.h"
 #include "EngineUtils.h"
 
+#include "GameFlow/Checkpoint/CheckpointManager.h"
+#include "GameFramework/PlayerController.h"
+
 #include "OtogiAction/phase/phaseManager.h"
 
 
@@ -22,27 +25,54 @@ void AOtogiActionGameModeBase::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// ゲーム開始直後のプレイヤー位置を保存
+	//Checkポイントマネージャーの生成
+	ACheckPointManager* Manager = GetOrCreateCheckpointManager();
+
+	if (!Manager) return;
+
+	//もうチェックポイントが設定されて入れば初期位置で上書きしない
+	if (Manager->HasCheckPoint())return;
+
+	//ゲーム開始直後のプレイヤーの位置を保存
 	APlayerController* PC = GetWorld()->GetFirstPlayerController();
 
 	if (PC && PC->GetPawn())
 	{
-		CurrentCheckpointTransform =
-			PC->GetPawn()->GetActorTransform();
+		Manager->SetCheckPoint(NAME_None, PC->GetPawn()->GetActorTransform());
 	}
+
+	
+}
+
+ACheckPointManager* AOtogiActionGameModeBase::GetOrCreateCheckpointManager()
+{
+	// 既に生成されている場合
+	if (IsValid(CheckPointManager))
+	{
+		return CheckPointManager.Get();
+	}
+
+	// CheckpointManagerの生成
+	CheckPointManager = GetWorld()->SpawnActor<ACheckPointManager>();
+
+	return CheckPointManager.Get();
 }
 
 
 // チェックポイント更新
 void AOtogiActionGameModeBase::SetCheckPoint(FTransform NewTransform)
 {
-	CurrentCheckpointTransform = NewTransform;
+	ActivateCheckpoint(NAME_None,NewTransform);
+}
 
-	UE_LOG(
-		LogTemp,
-		Warning,
-		TEXT("Checkpoint Update")
-	);
+//チェックポイントの更新
+void AOtogiActionGameModeBase::ActivateCheckpoint(FName CheckpointId, const FTransform& RespawnTransform)
+{
+	ACheckPointManager* Manager = GetOrCreateCheckpointManager();
+
+	if (!Manager) return;
+
+	Manager->SetCheckPoint(CheckpointId, RespawnTransform);
 }
 
 
@@ -93,28 +123,36 @@ void AOtogiActionGameModeBase::RespawmPlayer(AController* TargetController)
 		It->Destroy();
 	}
 
-	// リスポーン位置
+	// リスポーン座標
+	FTransform RespawnTransform = FTransform::Identity;
 
-	FTransform RespawnTransform =
-		CurrentCheckpointTransform;
-
-	AActor* PlayerStart = FindPlayerStart(TargetController);
-	if (PlayerStart)
-	{
-		RespawnTransform = PlayerStart->GetActorTransform();
-	}
-	/*if (PhaseManager)
+	// チェックポイントが設定されている場合
+	if (IsValid(CheckPointManager) &&
+		CheckPointManager->HasCheckPoint())
 	{
 		RespawnTransform =
-			PhaseManager->GetRespawnTransform();
+			CheckPointManager->GetRespawnTransform();
+	}
+	else
+	{
+		// チェックポイントが存在しない場合はPlayerStart
+		AActor* PlayerStart =
+			FindPlayerStart(TargetController);
 
-		UE_LOG(
-			LogTemp,
-			Warning,
-			TEXT("Respawn Phase: %d"),
-			(int32)PhaseManager->GetCurrentPhase()
-		);
-	}*/
+		if (!PlayerStart)
+		{
+			UE_LOG(
+				LogTemp,
+				Error,
+				TEXT("Respawn Point is NOT found!")
+			);
+
+			return;
+		}
+
+		RespawnTransform =
+			PlayerStart->GetActorTransform();
+	}
 
 	// プレイヤー生成
 

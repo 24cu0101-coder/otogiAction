@@ -104,6 +104,10 @@ public:
 	UFUNCTION()
 	virtual void OnDeath();
 
+	//デバッグ用チェックポイント戻りマッスル
+	UFUNCTION(BlueprintCallable, Category = "Debug|Checkpoint")
+	void DebugReturnToCheckpoint();
+
 public:
 	//Soundのセット
 	//スキル変更サウンド
