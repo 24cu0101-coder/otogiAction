@@ -10,7 +10,6 @@
 UENUM(BlueprintType)
 enum class EEnemyState : uint8
 {
-	Strafe UMETA(DisplayName = "Strafe"),
 	NormalAttack  UMETA(DisplayName = "NormalAttack"),
 	ComboAttack UMETA(DisplayName = "ComboAttack"),
 	BigAttack UMETA(DisplayName = "BigAttack"),

@@ -1,2 +1,8 @@
----,State,Weight,MinDistance,MaxDistance
-NewRow,"NormalAttack","1.000000","0.000000","1000.000000"
+---,State,MinDistance,MaxDistance,bIsEnabled
+NewRow,NormalAttack,200,1000,TRUE
+NewRow_0,ComboAttack,200,1000,TRUE
+NewRow_1,BigAttack,200,1000,TRUE
+NewRow_2,PushAttack,1200,1800,TRUE
+NewRow_3,DelayAttack,200,1000,TRUE
+NewRow_4,LongRangeAttack,1200,1800,TRUE
+NewRow_5,BackstepAttack,200,1000,TRUE

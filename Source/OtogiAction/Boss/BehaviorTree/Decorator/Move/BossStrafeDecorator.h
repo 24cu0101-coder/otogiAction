@@ -28,5 +28,5 @@ protected:
 
 	// エディタ上で指定する比較対象のState（デフォルトでStrafeに設定）
 	UPROPERTY(EditAnywhere, Category = "Condition")
-	EEnemyState RequiredState = EEnemyState::Strafe;
+	EEnemyState RequiredState = EEnemyState::None;
 };

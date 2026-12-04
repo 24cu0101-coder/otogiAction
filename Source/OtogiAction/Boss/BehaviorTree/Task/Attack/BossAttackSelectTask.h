@@ -23,6 +23,10 @@ struct FBossAttackCandidate : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI")
 	EEnemyState State = EEnemyState::NormalAttack;
 
+	//選出の重み
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI")
+	float Weight = 0.5f;
+
 	//この攻撃が有効になる最小距離
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI")
 	float MinDistance = 0.0f;
@@ -74,7 +78,15 @@ protected:
 
 	//全ての候補が距離外だった場合のフォールバック
 	UPROPERTY(EditAnywhere, Category = "AI")
-	EEnemyState FallbackState = EEnemyState::Strafe;
+	EEnemyState FallbackState = EEnemyState::None;
+
+	//距離の適正度にかける係数
+	UPROPERTY(EditAnywhere, Category = "AI|Score", meta = (ClampMin = "0.0"))
+	float DistanceFitnessMultiplier = 0.5f;
+
+	//DataTableのWeightにかける係数
+	UPROPERTY(EditAnywhere, Category = "AI|Score", meta = (ClampMin = "0.0"))
+	float WeightMultiplier = 0.5f;
 
 	//スコアに加算するランダムな数値の最大値
 	UPROPERTY(EditAnywhere, Category = "AI|Score", meta = (ClampMin = "0.0"))
