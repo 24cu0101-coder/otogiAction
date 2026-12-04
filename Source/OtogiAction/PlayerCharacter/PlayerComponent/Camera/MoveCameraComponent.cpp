@@ -111,3 +111,36 @@ void UMoveCameraComponent::PlayerCameraShake(TSubclassOf<UCameraShakeBase> Shake
 	}
 }
 
+bool UMoveCameraComponent::RotateSpringArmYaw(float TargetYaw, float DeltaTime, float InterpSpeed)
+{
+	if (!SpringArmComp) return false;
+
+	// Œ»İ‚ÌSpringArm‚Ì‰ñ“]‚ğæ“¾
+	FRotator CurrentRotation = SpringArmComp->GetComponentRotation();
+
+	// ‰ñ“]‚ÌI—¹’n“_
+	FRotator TargetRotation = CurrentRotation;
+
+	TargetRotation.Yaw = TargetYaw;
+	TargetRotation.Roll = 0.0f;
+
+	// ‰ñ“]‚ğ•âŠÔ
+	FRotator NewRotation = FMath::RInterpTo(CurrentRotation,TargetRotation,DeltaTime,InterpSpeed);
+
+	// –Ú•WŠp“x‚Æ‚Ì·•ª
+	const float AngleDifference = FMath::Abs(FMath::FindDeltaAngleDegrees(NewRotation.Yaw,TargetYaw));
+
+	// ‰ñ“]Š®—¹”»’è
+	const bool bFinished = AngleDifference <= 0.5f;
+
+	if (bFinished)
+	{
+		NewRotation.Yaw = TargetYaw;
+	}
+
+	// SpringArm‚É‰ñ“]‚ğ“K—p
+	SpringArmComp->SetWorldRotation(NewRotation);
+
+	return bFinished;
+}
+
