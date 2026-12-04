@@ -96,4 +96,7 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "AI|Score", meta = (ClampMin = "0"))
 	int32 SelectRankIndex = 0;
 	
+private:
+	//前回このタスクで選出したStateを記憶する
+	EEnemyState LastSelectedState = EEnemyState::None;
 };
