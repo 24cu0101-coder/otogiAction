@@ -361,6 +361,12 @@ void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 		EnhancedInputComponent->BindAction(MoveAction, ETriggerEvent::Triggered, this, &APlayerCharacter::OnCharacterMovement);
 		EnhancedInputComponent->BindAction(LookAction, ETriggerEvent::Triggered, this, &APlayerCharacter::OnCameraMovement);;
 		EnhancedInputComponent->BindAction(DodgeAction, ETriggerEvent::Started, this, &APlayerCharacter::OnPlayerDodge);
+		// カメラリセンター
+		if (CameraRecenterAction)
+		{
+			EnhancedInputComponent->BindAction(CameraRecenterAction,ETriggerEvent::Started,this,&APlayerCharacter::OnCameraRecenter);
+		}
+
 		//通常攻撃
 		EnhancedInputComponent->BindAction(NormalAttackAction, ETriggerEvent::Started, this, &APlayerCharacter::OnNormalCombo);
 		//強攻撃
@@ -411,24 +417,24 @@ UAbilitySystemComponent* APlayerCharacter::GetAbilitySystemComponent() const
 //キャラクター移動
 void APlayerCharacter::OnCharacterMovement(const FInputActionValue& Value)
 {
-	//ダウン中なら移動入力を完全に無視する
+	// ダウン中なら移動入力を完全に無視する
 	if (HitReactionComp && HitReactionComp->IsStunned())
 	{
 		return;
 	}
 
-	//スティックの傾きの軸を取得
+	// スティックの傾きの軸を取得
 	FVector2D MovementVector = Value.Get<FVector2D>();
 
 	if (MovementCharaComp)
 	{
-		//傾きの角度を取得
+		// 傾きの角度を取得
 		float CalculatedRatio = MovementVector.Size();
 
-		//UpdateMovementSpeedに入力量を伝えて移動させる
+		// 入力量に応じた移動速度に変更
 		MovementCharaComp->UpdateMovementSpeed(CalculatedRatio);
 
-		//移動処理を呼び出す
+		// 移動処理を呼び出す
 		MovementCharaComp->MoveForword(MovementVector.Y);
 		MovementCharaComp->MoveRight(MovementVector.X);
 	}
@@ -450,6 +456,17 @@ void APlayerCharacter::OnCameraMovement(const FInputActionValue& Value)
 		CameraSystemComp->CameraMove(LookAxisVector);
 	}
 }
+void APlayerCharacter::OnCameraRecenter()
+{
+	// スキルメニュー表示中・死亡中は無効
+	if (bIsSkillMenuOpen || bIsDead) return;
+
+	if (CameraSystemComp)
+	{
+		CameraSystemComp->RequestCameraRecenter();
+	}
+}
+
 //回避(髙山)
 void APlayerCharacter::OnPlayerDodge(const FInputActionValue& Value)
 {
@@ -575,6 +592,11 @@ void APlayerCharacter::OnSkillMenuStarted(const FInputActionValue& Value)
 {
 	bIsSkillMenuOpen = true;
 
+	if (CameraSystemComp)
+	{
+		CameraSystemComp->SetCameraRecenterSuspended(true);
+	}
+
 	if (SkillComp)
 	{
 		SelectedSkillIndex = SkillComp->GetCurrentGroupPointer();
@@ -591,6 +613,11 @@ void APlayerCharacter::OnSkillMenuStarted(const FInputActionValue& Value)
 void APlayerCharacter::OnSkillMenuCompleted(const FInputActionValue& Value)
 {
 	bIsSkillMenuOpen = false;
+
+	if (CameraSystemComp && !bIsDead)
+	{
+		CameraSystemComp->SetCameraRecenterSuspended(false);
+	}
 
 	if (SkillComp && SelectedSkillIndex >= 0)
 	{
@@ -837,6 +864,11 @@ void APlayerCharacter::OnDeath()
 {
 	if (bIsDead) return;
 	bIsDead = true;
+
+	if (CameraSystemComp)
+	{
+		CameraSystemComp->SetCameraRecenterSuspended(true);
+	}
 	
 	//UIのリセット
 	if (SkillCircle)

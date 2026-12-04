@@ -262,6 +262,9 @@ private:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input", meta = (AllowPrivateAccess = "true"))
 	UInputAction* LookAction;
 
+	UPROPERTY(EditAnywhere,BlueprintReadOnly,Category = "Input",meta = (AllowPrivateAccess = "true"))
+	UInputAction* CameraRecenterAction;
+
 	//回避のインプットアクション(髙山)
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input", meta = (AllowPrivateAccess = "true"))
 	UInputAction* DodgeAction;
@@ -326,6 +329,9 @@ protected:
 	//入力イベント発生時に実行される内部関数
 	void OnCharacterMovement(const FInputActionValue& Value);
 	void OnCameraMovement(const FInputActionValue& Value);
+	// カメラリセンターボタン
+	void OnCameraRecenter();
+
 	void OnPlayerDodge(const FInputActionValue& Value);		//(髙山)
 	void OnNormalCombo(const FInputActionValue& Value);	//(髙山)
 	void OnStrongAttack();									//(髙山)

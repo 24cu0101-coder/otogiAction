@@ -45,6 +45,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Camera|Shake")
 	void PlayerCameraShake(TSubclassOf<UCameraShakeBase>ShakeClass, float scale = 1.0f);
 	
+	//カメラを保管して前方方向に向かせる
+	bool RotateSpringArmYaw(float TargetYaw, float DeltaTime, float InterpSpeed);
+
+
 protected:
 	//デフォルトのカメラシェイクを設定
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera|Shake")
