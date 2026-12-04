@@ -50,7 +50,7 @@ EBTNodeResult::Type UBossAttackSelectTask::ExecuteTask(UBehaviorTreeComponent& O
 		{
 			continue;
 		}
-		if (!Candidate->bIsEnabled || Candidate->State == EEnemyState::None)
+		if (!Candidate->bIsEnabled || Candidate->State == EEnemyState::None || Candidate->Weight <= 0.f)
 		{
 			continue;
 		}
@@ -102,10 +102,12 @@ EBTNodeResult::Type UBossAttackSelectTask::ExecuteTask(UBehaviorTreeComponent& O
 			DistanceFitness = FMath::Clamp(1.0f - (DiffFromMid / HalfRange), 0.0f, 1.0f);
 		}
 
-		// スコア計算: (距離の適正度 * 0.5) + ランダムな数値
+		// スコア計算: (距離の適正度 * 0.5) +（重み * 係数）+ ランダムな数値
+		const float DistanceScore = DistanceFitness * DistanceFitnessMultiplier;
+		const float WeightScore = Candidate.Weight * WeightMultiplier;
 		const float RandomScore = FMath::FRandRange(0.0f, MaxRandomScore);
-		const float TotalScore = (DistanceFitness * 0.5f) + RandomScore;
 
+		const float TotalScore = DistanceScore + WeightScore + RandomScore;
 		ScoredCandidates.Add({ Candidate.State, TotalScore });
 	}
 
