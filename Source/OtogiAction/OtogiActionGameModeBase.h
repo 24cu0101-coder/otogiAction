@@ -5,9 +5,9 @@
 #include "OtogiAction/minions/MinionsCharacter.h"
 #include "OtogiActionGameModeBase.generated.h"
 
-/**
- *
- */
+//前方宣言
+class ACheckPointManager;
+
 UCLASS()
 class OTOGIACTION_API AOtogiActionGameModeBase : public AGameModeBase
 {
@@ -22,6 +22,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "GameMode")
 	void SetCheckPoint(FTransform NewTransform);
 
+	// チェックポイントの更新
+	void ActivateCheckpoint(FName CheckpointId,const FTransform& RespawnTransform);
+
 	// プレイヤーの復活処理
 	UFUNCTION(BlueprintCallable, Category = "GameMode")
 	void RespawmPlayer(AController* TargetController);
@@ -30,6 +33,13 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "GameMode")
 	void ChangeLevel(FName LevelName);
 
+	// CheckpointManagerの取得
+	UFUNCTION(BlueprintPure, Category = "Checkpoint")
+	ACheckPointManager* GetCheckPointManager() const
+	{
+		return CheckPointManager.Get();
+	}
+
 protected:
 
 	virtual void BeginPlay() override;
@@ -37,9 +47,12 @@ protected:
 
 private:
 
-	// 現在の復活ポイント座標
-	UPROPERTY(VisibleAnywhere, Category = "GameMode")
-	FTransform CurrentCheckpointTransform;
+	// CheckpointManagerの取得・生成
+	ACheckPointManager* GetOrCreateCheckpointManager();
+
+	// チェックポイント管理クラス
+	UPROPERTY(VisibleAnywhere, Category = "Checkpoint")
+	TObjectPtr<ACheckPointManager> CheckPointManager;
 
 	// リスポーン時に使用するプレイヤー
 	UPROPERTY(EditAnywhere, Category = "Player")

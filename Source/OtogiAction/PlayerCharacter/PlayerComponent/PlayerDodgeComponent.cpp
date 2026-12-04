@@ -1,11 +1,12 @@
 
 //--------------------------------------------------------------------------------------------------------
-//å›é¿ã‚³ãƒ³ãƒãƒ¼ãƒãƒ³ãƒˆ
+//‰ñ”ğƒRƒ“ƒ|[ƒlƒ“ƒg
 //-----------------------------------------------------------------------------------------------------
 #include "PlayerDodgeComponent.h"
 #include "GameplayTagContainer.h"
 #include "OtogiAction/PlayerCharacter/PlayerCharacter.h"
 #include "OtogiAction/GameFlow/Actor/TutorialActor.h"
+#include "Kismet/GameplayStatics.h"
 #include "OtogiAction/PlayerCharacter/PlayerComponent/InputBuffer/InputBufferComponent.h"
 #include "PlayerTargetComponent.h"
 #include "Kismet/GameplayStatics.h"
@@ -36,28 +37,28 @@ void UPlayerDodgeComponent::BeginPlay()
 	if(PlayerActor)
 	{
 		AbilitySystemComponent = PlayerActor->GetAbilitySystemComponent();
-		UE_LOG(LogTemp, Warning, TEXT("ã€PlayerDodgeComponent.cppã€‘:PlayerActor"));
+		UE_LOG(LogTemp, Warning, TEXT("yPlayerDodgeComponent.cppz:PlayerActor"));
 	}
 
-	// ã‚¸ãƒ£ã‚¹ãƒˆå›é¿ã‚¿ã‚°ã‚’åˆ¤åˆ¥
+	// ƒWƒƒƒXƒg‰ñ”ğƒ^ƒO‚ğ”»•Ê
 	m_justDodgeTag = FGameplayTag::RequestGameplayTag(FName("IsDodge.JustDodge"));
 
-	// ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ãŒã„ã‚Œã°
+	// ƒvƒŒƒCƒ„[‚ª‚¢‚ê‚Î
 	if(GetOwner()->HasAuthority() && DodgeAbility)
 	{
-		// ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã«Abilityã‚’ä»˜ä¸ã™ã‚‹
-		// é€šå¸¸å›é¿
+		// ƒvƒŒƒCƒ„[‚ÉAbility‚ğ•t—^‚·‚é
+		// ’Êí‰ñ”ğ
 		DodgeHandle = AbilitySystemComponent->GiveAbility(FGameplayAbilitySpec(DodgeAbility, 1));
-		// ãƒ­ãƒƒã‚¯ä¸­ã®å›é¿
+		// ƒƒbƒN’†‚Ì‰ñ”ğ
 		TargetDodgeHandle = AbilitySystemComponent->GiveAbility(FGameplayAbilitySpec(TargetDodgeAbility, 1));
-		// ã‚¸ãƒ£ã‚¹ãƒˆå›é¿
+		// ƒWƒƒƒXƒg‰ñ”ğ
 		JustDodgeHandle = AbilitySystemComponent->GiveAbility(FGameplayAbilitySpec(JustDodgeAbility, 1));
 	}
 
 
 	if (AbilitySystemComponent&& JustDodgeAbility)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("ã€PlayerDodgeComponent.cppã€‘:AbilitySystemComponent"));		
+		UE_LOG(LogTemp, Warning, TEXT("yPlayerDodgeComponent.cppz:AbilitySystemComponent"));		
 
 		AbilitySystemComponent->RegisterGameplayTagEvent(m_justDodgeTag, EGameplayTagEventType::NewOrRemoved)
 			.AddUObject(this, &UPlayerDodgeComponent::JustDodgeWindow);
@@ -74,14 +75,14 @@ void UPlayerDodgeComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 
 void UPlayerDodgeComponent::DodgeAbilitySet(UAbilitySystemComponent* DodgeASC)
 {
-	////ãƒŒãƒ«ãƒã‚§ãƒƒã‚¯
+	////ƒkƒ‹ƒ`ƒFƒbƒN
 	//if (!DodgeASC || !DodgeAbility)
 	//{
 	//	return;
 	//}
 	//if (GetOwner()->HasAuthority())
 	//{
-	//	//ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã«DodgeAbilityã‚’ä»˜ä¸ã™ã‚‹
+	//	//ƒvƒŒƒCƒ„[‚ÉDodgeAbility‚ğ•t—^‚·‚é
 	//	DodgeHandle = DodgeASC->GiveAbility(FGameplayAbilitySpec(DodgeAbility, 1));
 	//}
 }
@@ -113,17 +114,17 @@ void UPlayerDodgeComponent::ExecuteDodgeAbility()
 		return;
 	}
 
-	//// ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ãŒãƒ­ãƒƒã‚¯ã‚ªãƒ³ä¸­ãªã‚‰	
+	//// ƒvƒŒƒCƒ„[‚ªƒƒbƒNƒIƒ“’†‚È‚ç	
 	//if (m_playerTargetComponent->IsTargeting())
 	//{
-	//	//ãƒ­ãƒƒã‚¯æ™‚ã®å›é¿ã‚’å®Ÿè¡Œ
+	//	//ƒƒbƒN‚Ì‰ñ”ğ‚ğÀs
 	//	AbilitySystemComponent->TryActivateAbilityByClass(TargetDodgeAbility);
 	//}
 
-	//å›é¿ã‚¢ãƒ“ãƒªãƒ†ã‚£ãŒã‚ã‚‹ãªã‚‰
+	//‰ñ”ğƒAƒrƒŠƒeƒB‚ª‚ ‚é‚È‚ç
 	if (DodgeAbility)
 	{
-		//ã‚¢ãƒ“ãƒªãƒ†ã‚£å®Ÿè¡Œ
+		//ƒAƒrƒŠƒeƒBÀs
 		AbilitySystemComponent->TryActivateAbilityByClass(DodgeAbility);
 	}
 	
@@ -149,7 +150,7 @@ void UPlayerDodgeComponent::JustDodgeWindow(const FGameplayTag Tag, int32 NewCou
 
 
 
-// è¢«ãƒ€ãƒ¡ãƒ¼ã‚¸å‡¦ç†ã®å¤‰æ›´
+// ”íƒ_ƒ[ƒWˆ—‚Ì•ÏX
 void UPlayerDodgeComponent::OnPlayerTakeDamage(AActor* DamagedActor,float Damage,const UDamageType* DamageType,AController* InstigatedBy,AActor* DamageCauser)
 {
 
@@ -162,7 +163,7 @@ void UPlayerDodgeComponent::OnPlayerTakeDamage(AActor* DamagedActor,float Damage
 		PlayerActor->OnTakeAnyDamage.RemoveDynamic(this, &UPlayerDodgeComponent::OnPlayerTakeDamage);
 	}
 
-	// ã‚¸ãƒ£ã‚¹ãƒˆå›é¿abilityãŒã‚ã‚‹ãªã‚‰
+	// ƒWƒƒƒXƒg‰ñ”ğability‚ª‚ ‚é‚È‚ç
 	if (JustDodgeAbility)
 	{
 		EnemyRote = GetEnemyAngleVector(DamageCauser);
@@ -176,10 +177,10 @@ FVector UPlayerDodgeComponent::GetEnemyAngleVector(const AActor* EnemyActor)
 
 	FVector AngleInDegrees = FVector::ZeroVector;
 
-	// ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã‹ã‚¨ãƒãƒŸãƒ¼ãŒãªã„ãªã‚‰0ã‚’è¿”ã™
+	// ƒvƒŒƒCƒ„[‚©ƒGƒlƒ~[‚ª‚È‚¢‚È‚ç0‚ğ•Ô‚·
 	if (!PlayerActor || !EnemyActor) return AngleInDegrees;
 
-	// ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã‹ã‚‰æ•µã¸ã®æ–¹å‘ãƒ™ã‚¯ãƒˆãƒ«
+	// ƒvƒŒƒCƒ„[‚©‚ç“G‚Ö‚Ì•ûŒüƒxƒNƒgƒ‹
 	FVector DirToEnemy = (EnemyActor->GetActorLocation() - PlayerActor->GetActorLocation());
 	DirToEnemy.Z = 0.0f;
 	DirToEnemy.Normalize();
@@ -192,11 +193,11 @@ FVector UPlayerDodgeComponent::GetEnemyAngleVector(const AActor* EnemyActor)
 
 void UPlayerDodgeComponent::ExecuteJustDodgeAbility()
 {
-	// å›é¿ä¸å¯èƒ½æ™‚ã®ã‚¿ã‚°
+	// ‰ñ”ğ•s‰Â”\‚Ìƒ^ƒO
 	FGameplayTag DontDogeTag = FGameplayTag::RequestGameplayTag(FName("IsDodge.DontDodge"));
 
 
-	//å›é¿ã‚¢ãƒ“ãƒªãƒ†ã‚£ãŒã‚ã‚‹ãªã‚‰
+	//‰ñ”ğƒAƒrƒŠƒeƒB‚ª‚ ‚é‚È‚ç
 	if (JustDodgeAbility)
 	{
 
@@ -207,10 +208,10 @@ void UPlayerDodgeComponent::ExecuteJustDodgeAbility()
 
 		//AbilitySystemComponent->RemoveLooseGameplayTag(NAttackTag);
 
-		//ã‚¢ãƒ“ãƒªãƒ†ã‚£å®Ÿè¡Œ
+		//ƒAƒrƒŠƒeƒBÀs
 		AbilitySystemComponent->TryActivateAbilityByClass(JustDodgeAbility);
 
-		// ãƒãƒ¥ãƒ¼ãƒˆãƒªã‚¢ãƒ«ã‚’å–å¾—
+		// ƒ`ƒ…[ƒgƒŠƒAƒ‹‚ğæ“¾
 		ATutorialActor* TutorialManager =
 			Cast<ATutorialActor>(
 				UGameplayStatics::GetActorOfClass(
@@ -219,7 +220,7 @@ void UPlayerDodgeComponent::ExecuteJustDodgeAbility()
 				)
 			);
 
-		// ã‚¸ãƒ£ã‚¹ãƒˆå›é¿ã®ãƒãƒ¥ãƒ¼ãƒˆãƒªã‚¢ãƒ«ã‚’ã‚¯ãƒªã‚¢
+		// ƒWƒƒƒXƒg‰ñ”ğ‚Ìƒ`ƒ…[ƒgƒŠƒAƒ‹‚ğƒNƒŠƒA
 		if (TutorialManager)
 		{
 			TutorialManager->CompleteStep(7);
@@ -228,7 +229,7 @@ void UPlayerDodgeComponent::ExecuteJustDodgeAbility()
 	
 }
 
-// ã‚¸ãƒ£ã‚¹ãƒˆå›é¿GAãŒå‚ç…§ã™ã‚‹ã‚¨ãƒãƒŸãƒ¼ãŒã„ã‚‹å‘ã
+// ƒWƒƒƒXƒg‰ñ”ğGA‚ªQÆ‚·‚éƒGƒlƒ~[‚ª‚¢‚éŒü‚«
 FVector UPlayerDodgeComponent::GetEnemyRote()
 {
 	return EnemyRote;
