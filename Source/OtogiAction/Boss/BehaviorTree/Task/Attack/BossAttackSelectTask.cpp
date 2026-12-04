@@ -40,7 +40,6 @@ EBTNodeResult::Type UBossAttackSelectTask::ExecuteTask(UBehaviorTreeComponent& O
 
 	//プレイヤーとの水平距離を計算・現在のStateを取得
 	const float DistanceToTarget = FVector::Dist2D(ControlledPawn->GetActorLocation(), TargetActor->GetActorLocation());
-	const EEnemyState CurrentState = static_cast<EEnemyState>(BlackboardComp->GetValueAsEnum(AIStateKey.SelectedKeyName));
 
 	//有効な候補のフィルタリング
 	TArray<FBossAttackCandidate> ValidCandidates;
@@ -63,14 +62,19 @@ EBTNodeResult::Type UBossAttackSelectTask::ExecuteTask(UBehaviorTreeComponent& O
 	}
 
 	//直前と同じ行動を避ける処理
-	if (bAvoidSameState && ValidCandidates.Num() > 1)
+	if (bAvoidSameState && LastSelectedState != EEnemyState::None)
 	{
-		for (int32 i = ValidCandidates.Num() - 1;i >= 0; --i)
+		//前回と異なるStateの候補が少なくとも一つ存在するか確認する
+		const bool bHasOtherState = ValidCandidates.ContainsByPredicate([this](const FBossAttackCandidate& Candidate){
+			return Candidate.State != LastSelectedState;
+		});
+
+		//ほかの選択肢がある場合のみ、前回と同じStateを全て除外する
+		if (bHasOtherState)
 		{
-			if (ValidCandidates[i].State == CurrentState)
-			{
-				ValidCandidates.RemoveAt(i);
-			}
+			ValidCandidates.RemoveAll([this](const FBossAttackCandidate& Candidate) {
+				return Candidate.State == LastSelectedState;
+				});
 		}
 	}
 
@@ -122,6 +126,9 @@ EBTNodeResult::Type UBossAttackSelectTask::ExecuteTask(UBehaviorTreeComponent& O
 
 	//Blackboardに選定結果を書き込む
 	BlackboardComp->SetValueAsEnum(AIStateKey.SelectedKeyName, static_cast<uint8>(SelectedState));
+
+	//今回選んだStateを記憶する
+	LastSelectedState = SelectedState;
 
 	return EBTNodeResult::Succeeded;
 }
