@@ -2,6 +2,8 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "NiagaraSystem.h"
+#include "NiagaraComponent.h"
 #include "OrbActor.generated.h"
 
 class UStaticMeshComponent;
@@ -37,6 +39,12 @@ private:
     UPROPERTY()
     UOrbSpawnComponent* SpawnComponent;
 
+
+    UPROPERTY(VisibleAnywhere, Category = "Effect")
+    TObjectPtr<UNiagaraComponent> OrbEffect;
+
+    UPROPERTY(EditAnywhere, Category = "Effect")
+    TObjectPtr<UNiagaraSystem> OrbEffectAsset;
 private:
     FVector StartLocation;
     float FloatTime = 0.f;
