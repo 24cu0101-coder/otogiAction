@@ -30,7 +30,7 @@ protected:
     virtual void Tick(float DeltaTime) override;
 
     // 現在の状態
-    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Tackle")
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Tackle", meta = (AllowPrivateAccess = "true"))
     ETackleState TackleState = ETackleState::Idle;
 
     // チャージ時間

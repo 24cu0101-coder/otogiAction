@@ -14,6 +14,10 @@ AOrbActor::AOrbActor()
     MeshComponent = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
 
     RootComponent = MeshComponent;
+
+    OrbEffect = CreateDefaultSubobject<UNiagaraComponent>(TEXT("OrbEffect"));
+    OrbEffect->SetupAttachment(RootComponent);
+    OrbEffect->SetAutoActivate(true);
 }
 
 void AOrbActor::BeginPlay()
@@ -21,6 +25,13 @@ void AOrbActor::BeginPlay()
     Super::BeginPlay();
 
     StartLocation = GetActorLocation();
+
+    // Orbのエフェクトを設定
+    if (OrbEffect && OrbEffectAsset)
+    {
+        OrbEffect->SetAsset(OrbEffectAsset);
+        OrbEffect->Activate(true);
+    }
 }
 
 //吸われる状態
