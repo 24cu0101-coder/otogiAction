@@ -310,10 +310,10 @@ void AMinionsCharacter::UpdateHPWidget(float CurrentHP)
 		return;
 	}
 
-	if (UEnemyHPWidget* HPWidget = Cast<UEnemyHPWidget>(HPWidgetComponent->GetUserWidgetObject()))
-	{
-		HPWidget->SetHP(CurrentHP, StatusComponent->GetMaxHP());
-	}
+	//if (UEnemyHPWidget* HPWidget = Cast<UEnemyHPWidget>(HPWidgetComponent->GetUserWidgetObject()))
+	//{
+	//	HPWidget->SetHP(CurrentHP, StatusComponent->GetMaxHP());
+	//}
 }
 
 //死
