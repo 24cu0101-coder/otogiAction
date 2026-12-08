@@ -15,9 +15,7 @@ void UBossHPWidget::SetBoss(ABossCharacter* InBoss)
 }
 
 // 毎フレーム更新
-void UBossHPWidget::NativeTick(
-    const FGeometry& MyGeometry,
-    float InDeltaTime)
+void UBossHPWidget::NativeTick( const FGeometry& MyGeometry,float InDeltaTime)
 {
     Super::NativeTick(MyGeometry, InDeltaTime);
 
@@ -41,50 +39,5 @@ void UBossHPWidget::UpdateHP()
 
     const float Percent = Boss->GetCurrentHP() / MaxHP;
 
-    BossHPBar->SetPercent(
-        FMath::Clamp(Percent, 0.0f, 1.0f)
-    );
+    BossHPBar->SetPercent( FMath::Clamp(Percent, 0.0f, 1.0f));
 }
-// 表示範囲判定
-/*void UBossHPWidget::UpdateVisibility()
-{
-    if (!Boss)
-    {
-        SetVisibility(ESlateVisibility::Collapsed);
-        return;
-    }
-
-    if (Boss->IsActorBeingDestroyed())
-    {
-        SetVisibility(ESlateVisibility::Collapsed);
-        return;
-    }
-
-    APawn* PlayerPawn =
-        UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
-
-    if (!PlayerPawn)
-    {
-        SetVisibility(ESlateVisibility::Collapsed);
-        return;
-    }
-
-    // BossとPlayerの距離
-    const float DistanceSquared = FVector::DistSquared(
-        Boss->GetActorLocation(),
-        PlayerPawn->GetActorLocation()
-    );
-
-    const float VisibleDistanceSquared =
-        FMath::Square(VisibleDistance);
-
-    // 距離によって表示・非表示を切り替える
-    const bool bShouldShow =
-        DistanceSquared <= VisibleDistanceSquared;
-
-    SetVisibility(
-        bShouldShow
-        ? ESlateVisibility::Visible
-        : ESlateVisibility::Collapsed
-    );
-}*/

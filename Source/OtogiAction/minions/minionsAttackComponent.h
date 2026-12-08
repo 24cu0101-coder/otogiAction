@@ -56,6 +56,8 @@ public:
 	void ExecuteAttackHit();
 
 	void SetShowDebug(bool bEnable);
+
+	bool ExecuteTackleHit();
 private:
 	//ASC取得
 	UAbilitySystemComponent* GetASC()const;

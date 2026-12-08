@@ -75,4 +75,7 @@ protected:
     void StartTackle();
     void StartResting();
 
+    // 今回の突進ですでに攻撃が当たったか
+    bool bHasHitPlayerDuringTackle = false;
+
 };

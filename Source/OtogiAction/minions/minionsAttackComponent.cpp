@@ -298,6 +298,64 @@ void UminionsAttackComponent::ExecuteAttackHit()
 		}
 	}
 }
+bool UminionsAttackComponent::ExecuteTackleHit()
+{
+	AActor* OwnerActor = GetOwner();
+
+	if (!OwnerActor)
+	{
+		return false;
+	}
+
+	// 突進敵の周囲を判定
+	FVector Center = OwnerActor->GetActorLocation();
+	float Radius = 200.0f;
+
+	TArray<AActor*> IgnoreActors;
+	IgnoreActors.Add(OwnerActor);
+
+	TArray<AActor*> OutActors;
+
+	UKismetSystemLibrary::SphereOverlapActors(
+		GetWorld(),
+		Center,
+		Radius,
+		{ UEngineTypes::ConvertToObjectType(ECC_Pawn) },
+		APlayerCharacter::StaticClass(),
+		IgnoreActors,
+		OutActors
+	);
+
+	AMinionsCharacter* Minion =
+		Cast<AMinionsCharacter>(OwnerActor);
+
+	if (!Minion)
+	{
+		return false;
+	}
+
+	// プレイヤーに接触していたらダメージ
+	for (AActor* Actor : OutActors)
+	{
+		APlayerCharacter* Player =
+			Cast<APlayerCharacter>(Actor);
+
+		if (Player)
+		{
+			UGameplayStatics::ApplyDamage(
+				Player,
+				Minion->AttackPower,
+				OwnerActor->GetInstigatorController(),
+				OwnerActor,
+				UDamageType::StaticClass()
+			);
+
+			return true;
+		}
+	}
+
+	return false;
+}
 void UminionsAttackComponent::SetShowDebug(bool bEnable)
 {
 	bShowDebug = bEnable;

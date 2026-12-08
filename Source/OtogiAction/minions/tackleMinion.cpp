@@ -5,6 +5,7 @@
 #include "BehaviorTree/BlackboardComponent.h"
 #include "Animation/AnimInstance.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "minionsAttackComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
 AtackleMinion::AtackleMinion()
@@ -16,21 +17,6 @@ void AtackleMinion::BeginPlay()
 {
     Super::BeginPlay();
 
-    if (GetMesh())
-    {
-        UE_LOG(LogTemp, Warning, TEXT("Tackle Mesh: %s"),
-            *GetMesh()->GetName());
-
-        UE_LOG(LogTemp, Warning, TEXT("Tackle SkeletalMesh: %s"),
-            GetMesh()->GetSkeletalMeshAsset()
-            ? *GetMesh()->GetSkeletalMeshAsset()->GetName()
-            : TEXT("NULL"));
-
-        UE_LOG(LogTemp, Warning, TEXT("Tackle AnimInstance: %s"),
-            GetMesh()->GetAnimInstance()
-            ? TEXT("取得成功")
-            : TEXT("NULL"));
-    }
 }
 void AtackleMinion::Tick(float DeltaTime)
 {
@@ -45,9 +31,7 @@ void AtackleMinion::Tick(float DeltaTime)
 
         if (AI && AI->GetBlackboardComponent())
         {
-            AActor* Player = Cast<AActor>(
-                AI->GetBlackboardComponent()->GetValueAsObject("TargetPlayer")
-            );
+            AActor* Player = Cast<AActor>(AI->GetBlackboardComponent()->GetValueAsObject("TargetPlayer") );
 
             if (Player)
             {
@@ -65,9 +49,7 @@ void AtackleMinion::Tick(float DeltaTime)
         if (AI && AI->GetBlackboardComponent())
         {
             // プレイヤーを取得
-            AActor* Player = Cast<AActor>(
-                AI->GetBlackboardComponent()->GetValueAsObject("TargetPlayer")
-            );
+            AActor* Player = Cast<AActor>(AI->GetBlackboardComponent()->GetValueAsObject("TargetPlayer"));
 
             if (Player)
             {
@@ -75,8 +57,7 @@ void AtackleMinion::Tick(float DeltaTime)
                 TargetLocation = Player->GetActorLocation();
 
                 // プレイヤーの方向を向く
-                FVector Direction =
-                    (TargetLocation - GetActorLocation()).GetSafeNormal2D();
+                FVector Direction =(TargetLocation - GetActorLocation()).GetSafeNormal2D();
 
                 if (!Direction.IsNearlyZero())
                 {
@@ -101,14 +82,11 @@ void AtackleMinion::Tick(float DeltaTime)
     {
         FVector CurrentLocation = GetActorLocation();
 
-        FVector Direction =
-            (TargetLocation - StartLocation).GetSafeNormal2D();
+        FVector Direction =(TargetLocation - StartLocation).GetSafeNormal2D();
 
-        FVector NextLocation =
-            CurrentLocation + Direction * TackleSpeed * DeltaTime;
+        FVector NextLocation =CurrentLocation + Direction * TackleSpeed * DeltaTime;
 
-        float MovedDistance =
-            FVector::Dist2D(StartLocation, NextLocation);
+        float MovedDistance = FVector::Dist2D(StartLocation, NextLocation);
 
         if (MovedDistance >= TackleDistance)
         {
@@ -116,7 +94,21 @@ void AtackleMinion::Tick(float DeltaTime)
             break;
         }
 
+        // 突進移動
         SetActorLocation(NextLocation, true);
+
+        // まだ攻撃が当たっていない場合だけ判定
+        if (!bHasHitPlayerDuringTackle)
+        {
+            if (AttackComponent)
+            {
+                if (AttackComponent->ExecuteTackleHit())
+                {
+                    bHasHitPlayerDuringTackle = true;
+                }
+            }
+        }
+
         break;
     }
 
@@ -145,9 +137,7 @@ void AtackleMinion::StartCharging()
         return;
     }
 
-    AActor* Player = Cast<AActor>(
-        AI->GetBlackboardComponent()->GetValueAsObject("TargetPlayer")
-    );
+    AActor* Player = Cast<AActor>(AI->GetBlackboardComponent()->GetValueAsObject("TargetPlayer"));
 
     if (!Player)
     {
@@ -161,8 +151,7 @@ void AtackleMinion::StartCharging()
     TargetLocation = Player->GetActorLocation();
 
     // Playerの方向を向く
-    FVector Direction =
-        (TargetLocation - GetActorLocation()).GetSafeNormal2D();
+    FVector Direction =(TargetLocation - GetActorLocation()).GetSafeNormal2D();
 
     SetActorRotation(Direction.Rotation());
 
@@ -185,58 +174,33 @@ void AtackleMinion::StartCharging()
     }*/
     USkeletalMeshComponent* MeshComp = GetMesh();
 
-    if (!MeshComp)
-    {
-        UE_LOG(LogTemp, Error, TEXT("Mesh is NULL"));
-        return;
-    }
-
     UAnimInstance* AnimInstance = MeshComp->GetAnimInstance();
 
-    if (!AnimInstance)
-    {
-        UE_LOG(LogTemp, Error, TEXT("AnimInstance is NULL"));
-        return;
-    }
-
-    UE_LOG(LogTemp, Warning,
-        TEXT("AnimInstance: %s"),
-        *AnimInstance->GetClass()->GetName());
-
-    UE_LOG(LogTemp, Warning,
-        TEXT("Montage: %s"),
-        ChargeMontage ? *ChargeMontage->GetName() : TEXT("NULL"));
-
     float Result = AnimInstance->Montage_Play(ChargeMontage);
-
-    UE_LOG(LogTemp, Warning,
-        TEXT("Montage_Play Result: %f"), Result);
 }
 
 
 // 突進開始
 void AtackleMinion::StartTackle()
 {
-    // 突進開始位置を記録
     StartLocation = GetActorLocation();
 
-    // 状態変更
     TackleState = ETackleState::Tackling;
     StateTimer = 0.0f;
 
-    // AIの移動を停止
+    // 突進開始時に攻撃判定をリセット
+    bHasHitPlayerDuringTackle = false;
+
     if (AAIController* AI = Cast<AAIController>(GetController()))
     {
         AI->StopMovement();
     }
 
-    // 突進Montage再生
     if (TackleMontage)
     {
         PlayAnimMontage(TackleMontage);
     }
 }
-
 
 // 休憩開始
 void AtackleMinion::StartResting()
