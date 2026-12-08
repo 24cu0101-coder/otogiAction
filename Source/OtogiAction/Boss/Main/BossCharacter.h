@@ -10,78 +10,95 @@
 
 #include "BossCharacter.generated.h"
 
+class UBossHPWidget;
+
 UCLASS()
 class OTOGIACTION_API ABossCharacter : public ACharacter
 {
-	GENERATED_BODY()
+    GENERATED_BODY()
 
 public:
-	// Sets default values for this character's properties
-	ABossCharacter();
+
+    // Sets default values for this character's properties
+    ABossCharacter();
+
+    // HP取得
+    float GetCurrentHP() const { return CurrentHP; }
+    float GetMaxHP() const { return MaxHP; }
 
 protected:
-	// Called when the game starts or when spawned
-	virtual void BeginPlay() override;
 
-	//追跡処理のコンポーネント
-	UPROPERTY(VisibleAnywhere) 
-	TObjectPtr<UBossChaseComponent> ChaseComponent;
+    // Called when the game starts or when spawned
+    virtual void BeginPlay() override;
 
-	//見合う処理のコンポーネント
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "AI")
-	TObjectPtr<UBossStrafeComponent> StrafeComponent;
+    //追跡処理のコンポーネント
+    UPROPERTY(VisibleAnywhere)
+    TObjectPtr<UBossChaseComponent> ChaseComponent;
 
-	// TakeDamage をオーバーライド
-	virtual float TakeDamage(
-		float DamageAmount,
-		struct FDamageEvent const& DamageEvent,
-		class AController* EventInstigator,
-		AActor* DamageCauser
-	) override;
+    //見合う処理のコンポーネント
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "AI")
+    TObjectPtr<UBossStrafeComponent> StrafeComponent;
 
-	//死亡時の処理
-	void Die();
+    // TakeDamage をオーバーライド
+    virtual float TakeDamage(
+        float DamageAmount,
+        struct FDamageEvent const& DamageEvent,
+        class AController* EventInstigator,
+        AActor* DamageCauser
+    ) override;
 
-	// モンタージュ再生終了時のコールバック
-	UFUNCTION()
-	void OnDeathMontageEnded(UAnimMontage* Montage, bool bInterrupted);
+    //死亡時の処理
+    void Die();
 
-	//最大HP
-	UPROPERTY(EditAnywhere, Category = "Boss|Status")
-	float MaxHP;
+    // モンタージュ再生終了時のコールバック
+    UFUNCTION()
+    void OnDeathMontageEnded(UAnimMontage* Montage, bool bInterrupted);
 
-	//現在HP
-	UPROPERTY(EditAnywhere, Category = "Boss|Status")
-	float CurrentHP;
+    //最大HP
+    UPROPERTY(EditAnywhere, Category = "Boss|Status")
+    float MaxHP;
 
-	//Tag
-	UPROPERTY(EditAnywhere, Category = "Boss|Status")
-	FName BossTag = "Enemy";
+    //現在HP
+    UPROPERTY(EditAnywhere, Category = "Boss|Status")
+    float CurrentHP;
 
-	//死亡時モンタージュ
-	UPROPERTY(EditAnywhere, Category = "Boss|Status")
-	TObjectPtr<UAnimMontage> DeathMontage;
+    //Tag
+    UPROPERTY(EditAnywhere, Category = "Boss|Status")
+    FName BossTag = "Enemy";
 
-	//Orb関連
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
-	UOrbSpawnComponent* OrbSpawnComponent;
+    //死亡時モンタージュ
+    UPROPERTY(EditAnywhere, Category = "Boss|Status")
+    TObjectPtr<UAnimMontage> DeathMontage;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Orb")
-	bool bCanSpawnOrb = false;
+    //Orb関連
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
+    UOrbSpawnComponent* OrbSpawnComponent;
 
-	void SetCanSpawnOrb(bool bEnable);
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Orb")
+    bool bCanSpawnOrb = false;
 
-	//SpecialAbility
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, category = "Enemy")
-	bool bKintaroOnlyEnemy = false;
+    void SetCanSpawnOrb(bool bEnable);
 
-public:	
-	// Called every frame
-	virtual void Tick(float DeltaTime) override;
+    //SpecialAbility
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy")
+    bool bKintaroOnlyEnemy = false;
 
-	// Called to bind functionality to input
-	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
+    // Boss HP Widget
+    UPROPERTY(EditDefaultsOnly, Category = "Boss UI")
+    TSubclassOf<UBossHPWidget> BossHPWidgetClass;
+
+    UPROPERTY()
+    TObjectPtr<UBossHPWidget> BossHPWidget;
+
+public:
+
+    // Called every frame
+    virtual void Tick(float DeltaTime) override;
+
+    // Called to bind functionality to input
+    virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 
 private:
-	bool bIsDead = false;
+
+    bool bIsDead = false;
 };
