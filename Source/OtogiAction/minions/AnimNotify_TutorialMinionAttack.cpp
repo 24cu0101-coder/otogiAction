@@ -2,10 +2,7 @@
 #include "TutorialMinionCharacter.h"
 #include "Components/SkeletalMeshComponent.h"
 
-void UAnimNotify_TutorialMinionAttack::Notify(
-    USkeletalMeshComponent* MeshComp,
-    UAnimSequenceBase* Animation,
-    const FAnimNotifyEventReference& EventReference)
+void UAnimNotify_TutorialMinionAttack::Notify(USkeletalMeshComponent* MeshComp,UAnimSequenceBase* Animation,const FAnimNotifyEventReference& EventReference)
 {
     Super::Notify(MeshComp, Animation, EventReference);
 

@@ -25,7 +25,5 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Effect")
     FRotator RotationOffset = FRotator::ZeroRotator;
 
-    virtual void Notify(
-        USkeletalMeshComponent* MeshComp,
-        UAnimSequenceBase* Animation) override;
+    virtual void Notify(USkeletalMeshComponent* MeshComp,UAnimSequenceBase* Animation) override;
 };

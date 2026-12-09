@@ -164,20 +164,17 @@ void UminionsAttackComponent::Attack()
 
 	if (RandomAttack < 60)
 	{
-		AttackType =
-			EMinionsAttackType::Normal;
+		AttackType =EMinionsAttackType::Normal;
 
 	}
 	else if (RandomAttack < 90)
 	{
-		AttackType =
-			EMinionsAttackType::middle;
+		AttackType =EMinionsAttackType::middle;
 
 	}
 	else
 	{
-		AttackType =
-			EMinionsAttackType::Strong;
+		AttackType =EMinionsAttackType::Strong;
 
 	}
 
@@ -252,8 +249,7 @@ void UminionsAttackComponent::ExecuteAttackHit()
 		return;
 	}
 
-	FVector Center =
-		OwnerActor->GetActorLocation();
+	FVector Center =OwnerActor->GetActorLocation();
 
 	float Radius = 200.f;
 
@@ -262,18 +258,10 @@ void UminionsAttackComponent::ExecuteAttackHit()
 
 	TArray<AActor*> OutActors;
 
-	UKismetSystemLibrary::SphereOverlapActors(
-		GetWorld(),
-		Center,
-		Radius,
-		{ UEngineTypes::ConvertToObjectType(ECC_Pawn) },
-		APlayerCharacter::StaticClass(),
-		IgnoreActors,
-		OutActors);
+	UKismetSystemLibrary::SphereOverlapActors(GetWorld(),Center,Radius,{ UEngineTypes::ConvertToObjectType(ECC_Pawn) },APlayerCharacter::StaticClass(),IgnoreActors,OutActors);
 
 	// Minionの攻撃力を取得
-	AMinionsCharacter* Minion =
-		Cast<AMinionsCharacter>(OwnerActor);
+	AMinionsCharacter* Minion =Cast<AMinionsCharacter>(OwnerActor);
 
 	if (!Minion)
 	{
@@ -283,17 +271,11 @@ void UminionsAttackComponent::ExecuteAttackHit()
 	for (AActor* Actor : OutActors)
 	{
 
-		APlayerCharacter* Player =
-			Cast<APlayerCharacter>(Actor);
+		APlayerCharacter* Player =Cast<APlayerCharacter>(Actor);
 
 		if (Player)
 		{
-			UGameplayStatics::ApplyDamage(
-				Player,
-				Minion->AttackPower,
-				OwnerActor->GetInstigatorController(),
-				OwnerActor,
-				UDamageType::StaticClass());
+			UGameplayStatics::ApplyDamage(Player,Minion->AttackPower,OwnerActor->GetInstigatorController(),OwnerActor,UDamageType::StaticClass());
 
 		}
 	}
@@ -316,18 +298,9 @@ bool UminionsAttackComponent::ExecuteTackleHit()
 
 	TArray<AActor*> OutActors;
 
-	UKismetSystemLibrary::SphereOverlapActors(
-		GetWorld(),
-		Center,
-		Radius,
-		{ UEngineTypes::ConvertToObjectType(ECC_Pawn) },
-		APlayerCharacter::StaticClass(),
-		IgnoreActors,
-		OutActors
-	);
+	UKismetSystemLibrary::SphereOverlapActors(GetWorld(),Center,Radius,{ UEngineTypes::ConvertToObjectType(ECC_Pawn) },APlayerCharacter::StaticClass(),IgnoreActors,OutActors);
 
-	AMinionsCharacter* Minion =
-		Cast<AMinionsCharacter>(OwnerActor);
+	AMinionsCharacter* Minion =Cast<AMinionsCharacter>(OwnerActor);
 
 	if (!Minion)
 	{
@@ -342,13 +315,7 @@ bool UminionsAttackComponent::ExecuteTackleHit()
 
 		if (Player)
 		{
-			UGameplayStatics::ApplyDamage(
-				Player,
-				Minion->AttackPower,
-				OwnerActor->GetInstigatorController(),
-				OwnerActor,
-				UDamageType::StaticClass()
-			);
+			UGameplayStatics::ApplyDamage(Player,Minion->AttackPower,OwnerActor->GetInstigatorController(),OwnerActor,UDamageType::StaticClass());
 
 			return true;
 		}
