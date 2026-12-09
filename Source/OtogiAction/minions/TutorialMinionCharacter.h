@@ -83,8 +83,5 @@ public:
 
 	// アニメーション終了時
 private:
-	void OnDisappearMontageEnded(
-		UAnimMontage* Montage,
-		bool bInterrupted
-	);
+	void OnDisappearMontageEnded(UAnimMontage* Montage,bool bInterrupted);
 };

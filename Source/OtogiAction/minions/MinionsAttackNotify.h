@@ -13,10 +13,7 @@ class OTOGIACTION_API UMinionsAttackNotify : public UAnimNotify
 
 public:
 
-	virtual void Notify(
-		USkeletalMeshComponent* MeshComp,
-		UAnimSequenceBase* Animation
-	) override;
+	virtual void Notify(USkeletalMeshComponent* MeshComp,UAnimSequenceBase* Animation) override;
 
 
 public:

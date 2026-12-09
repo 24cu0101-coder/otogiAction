@@ -1,28 +1,102 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
+//
+// 髙山
+//
 
 #include "BossAttackCollisionComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "Kismet/GameplayStatics.h"
+#include "GameFramework/Pawn.h"
+#include "OtogiAction/PlayerCharacter/PlayerCharacter.h"
 
-// Sets default values for this component's properties
 UBossAttackCollisionComponent::UBossAttackCollisionComponent()
 {
-	// Set this component to be initialized when the game starts, and to be ticked every frame.  You can turn these features
-	// off to improve performance if you don't need them.
-	PrimaryComponentTick.bCanEverTick = true;
+
+	PrimaryComponentTick.bCanEverTick = false;
 
 	// ...
 }
 
-
-// Called when the game starts
 void UBossAttackCollisionComponent::BeginPlay()
 {
 	Super::BeginPlay();
+
+	AActor* OwnerActor = GetOwner();
+
+	if (!OwnerActor) return;
+
+	// オーナーのカプセルコリジョンを配列で取得
+	TArray<UCapsuleComponent*> Capsules;
+	OwnerActor->GetComponents<UCapsuleComponent>(Capsules);
+
+	// カプセルコリジョンの配列から攻撃の判定のコリジョンを探す
+	for (UCapsuleComponent* Cap : Capsules)
+	{
+		if (Cap && Cap->GetFName() == WeaponCollisionName)
+		{
+			WeaponCapsuleCollision = Cap;
+			break;
+		}
+	}
+
+	// 武器のカプセルコリジョンがあったら
+	if (WeaponCapsuleCollision)
+	{
+		// 攻撃判定はOFF
+		WeaponCapsuleCollision->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		// 接触イベントをバインド
+		WeaponCapsuleCollision->OnComponentBeginOverlap.AddDynamic(this, &UBossAttackCollisionComponent::OnWeaponOverlapBegin);	
+	}
 
 	// ...
 	
 }
 
+void UBossAttackCollisionComponent::SetWeaponCollisionVisible(bool visible)
+{
+	if (WeaponCapsuleCollision) return;
+
+	// 判定を発生させる
+	if (visible)
+	{
+		// 配列リセット
+		HitActors.Empty();
+		// 判定を発生させる
+		WeaponCapsuleCollision->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	}
+
+	else
+	{
+		WeaponCapsuleCollision->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	}
+
+}
+
+//
+void UBossAttackCollisionComponent::OnWeaponOverlapBegin(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
+{
+	// 
+	if (!OtherActor || OtherActor == GetOwner()) return;
+
+	// 攻撃ですでにダメージを与えているなら無視
+	if (HitActors.Contains(OtherActor)) return;
+
+
+	if (OtherActor->IsA(APlayerCharacter::StaticClass()))
+	{
+		HitActors.Add(OtherActor);
+
+		AController* InstigatorController = nullptr;
+		if (APawn* OwnerPawn = Cast<APawn>(GetOwner()))
+		{
+			InstigatorController = OwnerPawn->GetController();
+		}
+
+		UGameplayStatics::ApplyDamage(
+			OtherActor, 10, InstigatorController,
+			GetOwner(), UDamageType::StaticClass()
+		);
+	}
+}
 
 // Called every frame
 void UBossAttackCollisionComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)

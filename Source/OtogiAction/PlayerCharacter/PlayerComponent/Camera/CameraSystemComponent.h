@@ -14,12 +14,20 @@ class AActor;
 class USpringArmComponent;
 class UCameraComponent;
 
+// カメラの動作状態
 UENUM(BlueprintType)
 enum class ECameraMode : uint8
 {
-	Normal		UMETA(DisplayName = "Normal"),
-	TargetLock	UMETA(DisplayName = "Target Lock"),
-	BossBattle	UMETA(DisplayName = "Boss Battle")
+	Normal,
+	TargetLock
+};
+
+// 通常カメラの設定種類
+UENUM(BlueprintType)
+enum class ENormalCameraType : uint8
+{
+	Default,
+	BossBattle
 };
 
 //カメラ設定構造体
@@ -28,21 +36,81 @@ struct FCameraSetting
 {
 	GENERATED_BODY()
 
+	//=====================================
+	// 基本カメラ設定
+	//=====================================
 
+	// SpringArmの長さ
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera")
 	float ArmLength = 400.0f;
 
-
+	// 視野角
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera")
 	float FOV = 90.0f;
 
-
+	// カメラのオフセット
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera")
 	FVector SocketOffset = FVector::ZeroVector;
 
-
+	// カメラ設定の補間速度
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera")
 	float InterpSpeed = 8.0f;
+
+	//=====================================
+	// ターゲットカメラ設定
+	//=====================================
+
+	// プレイヤーの注視点の高さ
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "TargetLock")
+	float PlayerTargetPointHeight = 80.0f;
+
+	// 敵の注視点の高さ
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "TargetLock")
+	float EnemyTargetPointHeight = 80.0f;
+
+	// カメラの高さ
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "TargetLock")
+	float CameraHeight = 100.0f;
+
+	// ターゲットカメラの補間速度
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "TargetLock")
+	float TargetCameraInterpSpeed = 8.0f;
+
+	// カメラの最小距離
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "TargetLock")
+	float MinTargetCameraDistance = 400.0f;
+
+	// カメラの最大距離
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "TargetLock")
+	float MaxTargetCameraDistance = 1000.0f;
+
+	// カメラの最大Pitch
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "TargetLock")
+	float MaxTargetCameraPitch = 60.0f;
+
+	// カメラの最小Pitch
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "TargetLock")
+	float MinTargetCameraPitch = -60.0f;
+
+	// ロックオン解除距離
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "TargetLock")
+	float TargetReleaseDistance = 1000.0f;
+
+	// 敵との距離に対するカメラ距離の倍率
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "TargetLock")
+	float DistanceMultiplier = 1.2f;
+
+	//=====================================
+	// 通常カメラへの復帰設定
+	//=====================================
+
+	// 通常カメラへの復帰速度
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Transition")
+	float NormalCameraReturnInterpSpeed = 8.0f;
+
+	// 通常カメラへの復帰角度
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Transition")
+	float NormalCameraReturnPitch = -20.0f;
 };
 
 UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
@@ -102,6 +170,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Camera|Recenter")
 	void RequestCameraRecenter();
 
+	// 通常カメラの設定種類を変更
+	UFUNCTION(BlueprintCallable, Category = "Camera")
+	void SetNormalCameraType(ENormalCameraType NewType);
+
 	//カメラ補正を一時停止する
 	UFUNCTION(BlueprintCallable, Category = "Camera|Recenter")
 	void SetCameraRecenterSuspended(bool bSuspended);
@@ -128,6 +200,14 @@ private:
 	// 現在のカメラモード
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera", meta = (AllowPrivateAccess = "true"))
 	ECameraMode CurrentCameraMode;
+
+	// 現在の通常カメラの設定種類
+	UPROPERTY(VisibleAnywhere, Category = "Camera|State")
+	ENormalCameraType CurrentNormalCameraType = ENormalCameraType::Default;
+
+	// 通常カメラの設定一覧
+	UPROPERTY(EditAnywhere, Category = "Camera|Settings")
+	TMap<ENormalCameraType, FCameraSetting> NormalCameraSettings;
 
 	// 通常カメラへ戻っている途中か
 	bool bReturningToNormalCamera = false;
@@ -176,6 +256,9 @@ private:
 	// Camera Settings
 	FCameraSetting GetCurrentCameraSetting() const;
 
+	// 現在の通常カメラ設定を取得
+	const FCameraSetting& GetNormalCameraSetting() const;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly,Category = "Camera|Settings",meta = (AllowPrivateAccess = "true"))
 	FCameraSetting NormalCameraSetting;
 
@@ -186,6 +269,17 @@ private:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly,Category = "Camera|Settings",meta = (AllowPrivateAccess = "true"))
 	FCameraSetting BossBattleCameraSetting;
+
+	// タグごとのターゲットカメラ設定
+	UPROPERTY(EditAnywhere, Category = "Camera|Settings")
+	TMap<FName, FCameraSetting> TargetCameraSettings;
+
+	// ターゲットカメラのタグ判定優先順位
+	UPROPERTY(EditAnywhere, Category = "Camera|Settings")
+	TArray<FName> TargetCameraTagPriority;
+
+	// ターゲットのタグに対応したカメラ設定を取得
+	const FCameraSetting& GetTargetCameraSetting(const AActor* TargetActor) const;
 
 	// カメラリセンターの更新処理
 	void UpdateCameraRecenter(float DeltaTime);

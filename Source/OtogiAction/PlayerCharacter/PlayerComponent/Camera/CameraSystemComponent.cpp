@@ -43,15 +43,59 @@ UCameraSystemComponent::UCameraSystemComponent()
 	TargetLockCameraSetting.SocketOffset = FVector::ZeroVector;
 	TargetLockCameraSetting.InterpSpeed = 8.0f;
 
+	// 通常カメラ設定
+	FCameraSetting DefaultSetting;
 
-	//==================================================
-	// ボス戦闘カメラ設定
-	//==================================================
+	DefaultSetting.ArmLength = 400.0f;
+	DefaultSetting.FOV = 90.0f;
+	DefaultSetting.InterpSpeed = 8.0f;
 
-	BossBattleCameraSetting.ArmLength = 500.0f;
-	BossBattleCameraSetting.FOV = 85.0f;
-	BossBattleCameraSetting.SocketOffset = FVector::ZeroVector;
-	BossBattleCameraSetting.InterpSpeed = 5.0f;
+	NormalCameraSettings.Add(ENormalCameraType::Default,DefaultSetting);
+
+	// ボス戦用通常カメラ設定
+	FCameraSetting BossSetting;
+
+	BossSetting.ArmLength = 600.0f;
+	BossSetting.FOV = 90.0f;
+	BossSetting.InterpSpeed = 3.0f;
+
+	NormalCameraSettings.Add(ENormalCameraType::BossBattle,BossSetting);
+
+	//=====================================
+// ターゲットカメラ設定
+//=====================================
+
+// 雑魚敵用カメラ設定
+	FCameraSetting EnemySetting = TargetLockCameraSetting;
+
+	EnemySetting.PlayerTargetPointHeight = 80.0f;
+	EnemySetting.EnemyTargetPointHeight = 80.0f;
+	EnemySetting.MinTargetCameraDistance = 400.0f;
+	EnemySetting.MaxTargetCameraDistance = 1000.0f;
+	EnemySetting.TargetCameraInterpSpeed = 8.0f;
+
+	TargetCameraSettings.Add(
+		FName(TEXT("Enemy")),
+		EnemySetting
+	);
+
+	// ボス用カメラ設定
+	FCameraSetting BossTargetSetting = EnemySetting;
+
+	BossTargetSetting.EnemyTargetPointHeight = 200.0f;
+	BossTargetSetting.MinTargetCameraDistance = 600.0f;
+	BossTargetSetting.MaxTargetCameraDistance = 1200.0f;
+	BossTargetSetting.TargetReleaseDistance = 2000.0f;
+	BossTargetSetting.TargetCameraInterpSpeed = 4.0f;
+
+	TargetCameraSettings.Add(FName(TEXT("Boss")),BossTargetSetting);
+
+	// タグの判定優先順位
+	TargetCameraTagPriority =
+	{
+		FName(TEXT("Boss")),
+		FName(TEXT("Enemy"))
+	};
 }
 
 
@@ -88,7 +132,7 @@ void UCameraSystemComponent::TickComponent(float DeltaTime, ELevelTick TickType,
 		}
 		else
 		{
-			// カメラリセンターの更新
+			// 手動カメラリセンター
 			UpdateCameraRecenter(DeltaTime);
 		}
 
@@ -97,10 +141,6 @@ void UCameraSystemComponent::TickComponent(float DeltaTime, ELevelTick TickType,
 	case ECameraMode::TargetLock:
 
 		UpdateTargetLockCamera(DeltaTime);
-
-		break;
-
-	case ECameraMode::BossBattle:
 
 		break;
 	}
@@ -114,22 +154,28 @@ void UCameraSystemComponent::SetMoveCameraComponent(UMoveCameraComponent* Camera
 
 void UCameraSystemComponent::ApplyCameraSetting(float DeltaTime)
 {
-	if (!SpringArmComp || !CameraComp) return;
-
-	// TargetLock中はSpringArmを使用しない
-	if (CurrentCameraMode == ECameraMode::TargetLock)
-	{
-		CameraComp->FieldOfView =FMath::FInterpTo(CameraComp->FieldOfView,TargetLockCameraSetting.FOV,DeltaTime,TargetLockCameraSetting.InterpSpeed);
+	if (!SpringArmComp || !CameraComp)
 		return;
-	}
 
-	FCameraSetting Setting = GetCurrentCameraSetting();
+	// 現在のカメラ設定を取得
+	const FCameraSetting& Setting = GetCurrentCameraSetting();
 
-	SpringArmComp->TargetArmLength =FMath::FInterpTo(SpringArmComp->TargetArmLength,Setting.ArmLength,DeltaTime,Setting.InterpSpeed);
+	// FOVは常に補間する
+	CameraComp->FieldOfView = FMath::FInterpTo(CameraComp->FieldOfView,Setting.FOV,DeltaTime,Setting.InterpSpeed);
 
-	CameraComp->FieldOfView =FMath::FInterpTo(CameraComp->FieldOfView,Setting.FOV,DeltaTime,Setting.InterpSpeed);
+	// ターゲットロック中はSpringArmを更新しない
+	if (CurrentCameraMode == ECameraMode::TargetLock)
+		return;
 
-	SpringArmComp->SocketOffset =FMath::VInterpTo(SpringArmComp->SocketOffset,Setting.SocketOffset,DeltaTime,Setting.InterpSpeed);
+	// 復帰中は復帰処理側でSpringArmを更新する
+	if (bReturningToNormalCamera)
+		return;
+
+	// SpringArmの長さを補間
+	SpringArmComp->TargetArmLength = FMath::FInterpTo(SpringArmComp->TargetArmLength,Setting.ArmLength,DeltaTime,Setting.InterpSpeed);
+
+	// SocketOffsetを補間
+	SpringArmComp->SocketOffset = FMath::VInterpTo(SpringArmComp->SocketOffset,Setting.SocketOffset,DeltaTime,Setting.InterpSpeed);
 }
 
 void UCameraSystemComponent::CameraMove(const FVector2D& InputValue)
@@ -174,17 +220,19 @@ void UCameraSystemComponent::TargetChange(const FVector2D& InputValue)
 
 void UCameraSystemComponent::ToggleTargetLock()
 {
-	if (!TargetComp)return;
+	if (!TargetComp || !CameraComp)return;
 
 	TargetComp->ToggleTargetLock();
 
 	if (TargetComp->IsTargeting())
 	{
+		// 通常カメラへの復帰を中断
+		bReturningToNormalCamera = false;
+
 		// TargetLock開始
-		if (CameraComp)
-		{
-			CameraComp->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
-		}
+		CameraComp->DetachFromComponent(
+			FDetachmentTransformRules::KeepWorldTransform
+		);
 
 		SetCameraMode(ECameraMode::TargetLock);
 
@@ -192,21 +240,30 @@ void UCameraSystemComponent::ToggleTargetLock()
 	}
 	else
 	{
+		// 元々ロックオンしていなければ復帰処理をしない
+		if (CurrentCameraMode != ECameraMode::TargetLock)
+			return;
+
 		// TargetLock終了
 		SetCameraMode(ECameraMode::Normal);
 
-		//通常カメラの復帰先を取得
-		if (CameraComp)
-		{
-			const FRotator CurrentCameraRotation =CameraComp->GetComponentRotation();
+		// 現在の通常カメラ設定を取得
+		const FCameraSetting& Setting =
+			GetNormalCameraSetting();
 
-			NormalCameraReturnTargetRotation =FRotator(-20.0f,CurrentCameraRotation.Yaw,0.0f);
-		}
-		
-		// カメラを通常位置まで戻す
+		const FRotator CurrentCameraRotation =
+			CameraComp->GetComponentRotation();
+
+		// 通常カメラへの復帰角度
+		NormalCameraReturnTargetRotation = FRotator(
+			Setting.NormalCameraReturnPitch,
+			CurrentCameraRotation.Yaw,
+			0.0f
+		);
+
 		bReturningToNormalCamera = true;
 
-		UE_LOG(LogTemp,Warning,TEXT("Camera Return Start"));
+		UE_LOG(LogTemp, Warning, TEXT("Camera Return Start"));
 	}
 }
 
@@ -215,43 +272,55 @@ void UCameraSystemComponent::ResetNormalCamera()
 {
 	if (!SpringArmComp || !CameraComp)return;
 
-	ResetRecenterState();
-
 	ACharacter* OwnerCharacter = Cast<ACharacter>(GetOwner());
 
 	if (!OwnerCharacter)return;
 
+	// ロックオンを解除
+	if (TargetComp && TargetComp->IsTargeting())
+	{
+		TargetComp->ToggleTargetLock();
+	}
+
+	SetCameraMode(ECameraMode::Normal);
+
+	bReturningToNormalCamera = false;
+
+	ResetRecenterState();
+
+	// 現在の通常カメラ設定を取得
+	const FCameraSetting& Setting =
+		GetNormalCameraSetting();
+
 	// CameraをSpringArmへ戻す
-	CameraComp->AttachToComponent(SpringArmComp,FAttachmentTransformRules::SnapToTargetNotIncludingScale);
+	CameraComp->AttachToComponent(
+		SpringArmComp,
+		FAttachmentTransformRules::SnapToTargetNotIncludingScale,
+		USpringArmComponent::SocketName
+	);
 
 	// Camera自身のTransformを完全リセット
 	CameraComp->SetRelativeLocation(FVector::ZeroVector);
 	CameraComp->SetRelativeRotation(FRotator::ZeroRotator);
 
-	// 通常カメラの回転
-	const float PlayerYaw = OwnerCharacter->GetActorRotation().Yaw;
+	// プレイヤーの向きを取得
+	const float PlayerYaw =
+		OwnerCharacter->GetActorRotation().Yaw;
 
-	// Playerの向きを基準にする
-	// Pitchは少し上から見る
-	FRotator NormalCameraRotation(-20.0f,PlayerYaw,0.0f);
+	FRotator NormalCameraRotation(
+		Setting.NormalCameraReturnPitch,
+		PlayerYaw,
+		0.0f
+	);
 
 	SpringArmComp->SetWorldRotation(NormalCameraRotation);
 
-	// 通常カメラ設定
-	SpringArmComp->TargetArmLength = NormalCameraSetting.ArmLength;
+	// 通常カメラ設定を適用
+	SpringArmComp->TargetArmLength = Setting.ArmLength;
 
-	SpringArmComp->SocketOffset = NormalCameraSetting.SocketOffset;
+	SpringArmComp->SocketOffset = Setting.SocketOffset;
 
-	CameraComp->FieldOfView = NormalCameraSetting.FOV;
-
-	UE_LOG(
-		LogTemp,
-		Warning,
-		TEXT("Normal Camera Reset : PlayerYaw=%f / SpringArm=%s / Camera=%s"),
-		PlayerYaw,
-		*SpringArmComp->GetComponentRotation().ToString(),
-		*CameraComp->GetComponentLocation().ToString()
-	);
+	CameraComp->FieldOfView = Setting.FOV;
 }
 
 void UCameraSystemComponent::UpdateTargetLockCamera(float DeltaTime)
@@ -278,6 +347,8 @@ void UCameraSystemComponent::UpdateTargetLockCamera(float DeltaTime)
 		return;
 	}
 
+	const FCameraSetting& Setting = GetTargetCameraSetting(TargetActor);
+
 	ACharacter* OwnerCharacter = Cast<ACharacter>(GetOwner());
 
 	if (!OwnerCharacter) return;
@@ -285,7 +356,7 @@ void UCameraSystemComponent::UpdateTargetLockCamera(float DeltaTime)
 	// Player位置
 	FVector PlayerLocation = OwnerCharacter->GetActorLocation();
 
-	PlayerLocation.Z += PlayerTargetPointHeight;
+	PlayerLocation.Z += Setting.PlayerTargetPointHeight;
 
 
 	// Enemy位置
@@ -300,7 +371,7 @@ void UCameraSystemComponent::UpdateTargetLockCamera(float DeltaTime)
 	float Distance =FVector::Distance(PlayerLocation,TargetLocation);
 
 	// 最大距離を超えたらTargetLock終了
-	if (Distance >= MaxTargetCameraDistance)
+	if (Distance >= Setting.TargetReleaseDistance)
 	{
 		TargetComp->ToggleTargetLock();
 
@@ -316,14 +387,14 @@ void UCameraSystemComponent::UpdateTargetLockCamera(float DeltaTime)
 
 		bReturningToNormalCamera = true;
 
-		UE_LOG(LogTemp,Warning,TEXT("Target Lock End : Distance = %f / MaxDistance = %f"),Distance,MaxTargetCameraDistance);
+		UE_LOG(LogTemp,Warning,TEXT("Target Lock End : Distance = %f / MaxDistance = %f"),Distance, Setting.TargetReleaseDistance);
 
 		return;
 	}
 
 
 	// カメラ距離
-	float CameraDistance =FMath::Clamp(Distance * 1.2f,MinTargetCameraDistance,MaxTargetCameraDistance);
+	float CameraDistance =FMath::Clamp(Distance * Setting.DistanceMultiplier, Setting.MinTargetCameraDistance, Setting.MaxTargetCameraDistance);
 
 
 	// Player → Enemy
@@ -343,7 +414,7 @@ void UCameraSystemComponent::UpdateTargetLockCamera(float DeltaTime)
 	FVector DesiredCameraLocation = CenterLocation + CameraDirection * CameraDistance;
 
 	// カメラ高さ
-	DesiredCameraLocation.Z += 100.0f;
+	DesiredCameraLocation.Z += Setting.CameraHeight;
 
 
 	// 中心を見る
@@ -353,7 +424,7 @@ void UCameraSystemComponent::UpdateTargetLockCamera(float DeltaTime)
 
 
 	// カメラ移動
-	const float InterpSpeed = TargetLockCameraSetting.InterpSpeed;
+	const float InterpSpeed = Setting.TargetCameraInterpSpeed;
 
 	FVector NewLocation =FMath::VInterpTo(CameraComp->GetComponentLocation(),DesiredCameraLocation,DeltaTime,InterpSpeed);
 
@@ -396,55 +467,123 @@ void UCameraSystemComponent::UpdateReturnToNormalCamera(float DeltaTime)
 {
 	if (!SpringArmComp || !CameraComp)return;
 
+	// 現在の通常カメラ設定を取得
+	const FCameraSetting& Setting = GetNormalCameraSetting();
+
+	const float InterpSpeed = Setting.NormalCameraReturnInterpSpeed;
+
+	// 復帰先のPitch
+	NormalCameraReturnTargetRotation.Pitch =
+		Setting.NormalCameraReturnPitch;
+
 	// SpringArm回転
-	const FRotator CurrentSpringRotation =SpringArmComp->GetComponentRotation();
+	const FRotator CurrentSpringRotation =
+		SpringArmComp->GetComponentRotation();
 
-	const FRotator DesiredSpringRotation =NormalCameraReturnTargetRotation;
+	const FRotator DesiredSpringRotation =
+		NormalCameraReturnTargetRotation;
 
-	const FRotator NewSpringRotation =FMath::RInterpTo(CurrentSpringRotation,DesiredSpringRotation,DeltaTime,NormalCameraReturnInterpSpeed);
+	const FRotator NewSpringRotation = FMath::RInterpTo(
+		CurrentSpringRotation,
+		DesiredSpringRotation,
+		DeltaTime,
+		InterpSpeed
+	);
 
 	SpringArmComp->SetWorldRotation(NewSpringRotation);
 
 	// SpringArm設定
-	SpringArmComp->TargetArmLength =FMath::FInterpTo(SpringArmComp->TargetArmLength,NormalCameraSetting.ArmLength,DeltaTime,NormalCameraReturnInterpSpeed);
+	SpringArmComp->TargetArmLength = FMath::FInterpTo(
+		SpringArmComp->TargetArmLength,
+		Setting.ArmLength,
+		DeltaTime,
+		InterpSpeed
+	);
 
-	SpringArmComp->SocketOffset =FMath::VInterpTo(SpringArmComp->SocketOffset,NormalCameraSetting.SocketOffset,DeltaTime,NormalCameraReturnInterpSpeed);
+	SpringArmComp->SocketOffset = FMath::VInterpTo(
+		SpringArmComp->SocketOffset,
+		Setting.SocketOffset,
+		DeltaTime,
+		InterpSpeed
+	);
 
 	// CameraをSpringArmへ追従
-	const FVector DesiredCameraLocation =SpringArmComp->GetSocketLocation(TEXT("SpringEndpoint"));
+	const FVector DesiredCameraLocation =
+		SpringArmComp->GetSocketLocation(
+			USpringArmComponent::SocketName
+		);
 
-	const FRotator DesiredCameraRotation =SpringArmComp->GetSocketRotation(TEXT("SpringEndpoint"));
+	const FRotator DesiredCameraRotation =
+		SpringArmComp->GetSocketRotation(
+			USpringArmComponent::SocketName
+		);
 
-	const FVector NewCameraLocation =FMath::VInterpTo(CameraComp->GetComponentLocation(),DesiredCameraLocation,DeltaTime,NormalCameraReturnInterpSpeed);
+	const FVector NewCameraLocation = FMath::VInterpTo(
+		CameraComp->GetComponentLocation(),
+		DesiredCameraLocation,
+		DeltaTime,
+		InterpSpeed
+	);
 
-	const FRotator NewCameraRotation =FMath::RInterpTo(CameraComp->GetComponentRotation(),DesiredCameraRotation,DeltaTime,NormalCameraReturnInterpSpeed);
+	const FRotator NewCameraRotation = FMath::RInterpTo(
+		CameraComp->GetComponentRotation(),
+		DesiredCameraRotation,
+		DeltaTime,
+		InterpSpeed
+	);
 
 	CameraComp->SetWorldLocation(NewCameraLocation);
 	CameraComp->SetWorldRotation(NewCameraRotation);
 
 	// 復帰完了判定
-	const float RotationDistance =FMath::Abs(FMath::FindDeltaAngleDegrees(SpringArmComp->GetComponentRotation().Yaw,NormalCameraReturnTargetRotation.Yaw));
+	const float RotationDistance = FMath::Abs(
+		FMath::FindDeltaAngleDegrees(
+			SpringArmComp->GetComponentRotation().Yaw,
+			NormalCameraReturnTargetRotation.Yaw
+		)
+	);
 
-	const float PitchDistance =FMath::Abs(SpringArmComp->GetComponentRotation().Pitch -NormalCameraReturnTargetRotation.Pitch);
+	const float PitchDistance = FMath::Abs(
+		SpringArmComp->GetComponentRotation().Pitch -
+		NormalCameraReturnTargetRotation.Pitch
+	);
 
-	const float ArmLengthDistance =FMath::Abs(SpringArmComp->TargetArmLength -NormalCameraSetting.ArmLength);
+	const float ArmLengthDistance = FMath::Abs(
+		SpringArmComp->TargetArmLength - Setting.ArmLength
+	);
 
-	if (RotationDistance < 1.0f &&PitchDistance < 1.0f &&ArmLengthDistance < 1.0f)
+	// カメラ自身の復帰完了判定
+	const float CameraLocationDistance = FVector::Distance(
+		NewCameraLocation,
+		DesiredCameraLocation
+	);
+
+	const bool bCameraRotationFinished =
+		NewCameraRotation.Equals(DesiredCameraRotation, 1.0f);
+
+	if (RotationDistance < 1.0f &&
+		PitchDistance < 1.0f &&
+		ArmLengthDistance < 1.0f &&
+		CameraLocationDistance < 2.0f &&
+		bCameraRotationFinished)
 	{
-		// 復帰修了
-		CameraComp->AttachToComponent(SpringArmComp,FAttachmentTransformRules::SnapToTargetNotIncludingScale);
+		// 復帰完了
+		CameraComp->AttachToComponent(
+			SpringArmComp,
+			FAttachmentTransformRules::SnapToTargetNotIncludingScale,
+			USpringArmComponent::SocketName
+		);
 
 		CameraComp->SetRelativeLocation(FVector::ZeroVector);
 
 		CameraComp->SetRelativeRotation(FRotator::ZeroRotator);
 
-		CameraComp->FieldOfView =NormalCameraSetting.FOV;
-
 		bReturningToNormalCamera = false;
 
 		ResetRecenterState();
 
-		UE_LOG(LogTemp,Warning,TEXT("===== CAMERA RETURN COMPLETE ====="));
+		UE_LOG(LogTemp, Warning,
+			TEXT("===== CAMERA RETURN COMPLETE ====="));
 	}
 }
 
@@ -458,6 +597,20 @@ void UCameraSystemComponent::RequestCameraRecenter()
 
 	// リセンター開始
 	bIsRecentering = true;
+}
+
+void UCameraSystemComponent::SetNormalCameraType(ENormalCameraType NewType)
+{
+	// 同じ設定なら変更しない
+	if (CurrentNormalCameraType == NewType)
+		return;
+
+	// 設定が存在しなければ変更しない
+	if (!NormalCameraSettings.Contains(NewType))
+		return;
+
+	// 通常カメラの設定種類を変更
+	CurrentNormalCameraType = NewType;
 }
 
 
@@ -498,7 +651,9 @@ FVector UCameraSystemComponent::GetEnemyTargetPoint() const
 
 	FVector TargetLocation = TargetActor->GetActorLocation();
 
-	TargetLocation.Z += EnemyTargetPointHeight;
+	const FCameraSetting& Setting = GetTargetCameraSetting(TargetActor);
+
+	TargetLocation.Z += Setting.EnemyTargetPointHeight;
 
 	return TargetLocation;
 }
@@ -519,18 +674,59 @@ FCameraSetting UCameraSystemComponent::GetCurrentCameraSetting() const
 	switch (CurrentCameraMode)
 	{
 	case ECameraMode::Normal:
-		return NormalCameraSetting;
 
+		return GetNormalCameraSetting();
 
 	case ECameraMode::TargetLock:
-		return TargetLockCameraSetting;
 
+		return GetTargetCameraSetting(GetCurrentTarget());
 
-	case ECameraMode::BossBattle:
-		return BossBattleCameraSetting;
+	default:
+
+		return GetNormalCameraSetting();
+	}
+}
+
+const FCameraSetting& UCameraSystemComponent::GetNormalCameraSetting() const
+{
+	// 現在の設定種類からカメラ設定を検索
+	const FCameraSetting* Setting = NormalCameraSettings.Find(CurrentNormalCameraType);
+
+	// 設定が存在する場合
+	if (Setting)
+	{
+		return *Setting;
 	}
 
+	// 存在しなかった場合は既存の通常カメラ設定を返す
 	return NormalCameraSetting;
+}
+
+const FCameraSetting& UCameraSystemComponent::GetTargetCameraSetting(const AActor* TargetActor) const
+{
+	// ターゲットが存在しない場合
+	if (!IsValid(TargetActor))
+		return TargetLockCameraSetting;
+
+	// 優先順位の高いタグから判定
+	for (const FName& Tag : TargetCameraTagPriority)
+	{
+		// ターゲットがタグを持っているか
+		if (!TargetActor->ActorHasTag(Tag))
+			continue;
+
+		// タグに対応する設定を検索
+		const FCameraSetting* Setting = TargetCameraSettings.Find(Tag);
+
+		// 設定が存在する場合
+		if (Setting)
+		{
+			return *Setting;
+		}
+	}
+
+	// 対応する設定が存在しない場合
+	return TargetLockCameraSetting;
 }
 
 void UCameraSystemComponent::UpdateCameraRecenter(float DeltaTime)
