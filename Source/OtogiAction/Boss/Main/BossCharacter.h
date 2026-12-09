@@ -90,6 +90,10 @@ protected:
     UPROPERTY()
     TObjectPtr<UBossHPWidget> BossHPWidget;
 
+    //ボスAIが起動される距離
+    UPROPERTY(EditAnywhere, Category = "Boss|AI")
+    float ActivationAIDistance = 1500.0f;
+
 public:
 
     // Called every frame
@@ -100,5 +104,12 @@ public:
 
 private:
 
+    //しんでいるかどうか
     bool bIsDead = false;
+
+    //AI起動済みフラグ
+    bool bIsAIActivated = false;
+
+    //デバッグログ用の経過時間カウンター
+    float DebugLogTimer = 0.0f;
 };

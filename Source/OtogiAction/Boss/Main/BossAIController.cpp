@@ -5,16 +5,20 @@
 #include "Kismet/GameplayStatics.h"
 #include "BehaviorTree/BlackboardComponent.h"
 
-//ボスが所有した時
-void ABossAIController::OnPossess(APawn* InPawn)
+//ボスAIの起動関数
+void ABossAIController::StartBossAI()
 {
-	Super::OnPossess(InPawn);
-
 	if (BehaviorTreeAsset)
 	{
 		// Blackboardの初期化とBehaviorTreeの実行をまとめて行う関数
 		RunBehaviorTree(BehaviorTreeAsset);
 	}
+}
+
+//ボスが所有した時
+void ABossAIController::OnPossess(APawn* InPawn)
+{
+	Super::OnPossess(InPawn);
 
 	// 即座に取得を試み、失敗したらタイマーで再試行する
 	TrySetTargetPlayer();
