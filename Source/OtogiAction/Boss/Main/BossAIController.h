@@ -13,6 +13,10 @@ UCLASS()
 class OTOGIACTION_API ABossAIController : public AAIController
 {
 	GENERATED_BODY()
+
+public:
+    //ボスAIの起動関数
+    void StartBossAI();
 	
 protected:
     // ControllerがPawn（Character）を所有（Possess）した時に自動で呼ばれるイベント
