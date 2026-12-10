@@ -10,6 +10,8 @@ UBossAttackSelectTask::UBossAttackSelectTask()
 {
 	NodeName = TEXT("Select Next Action");
 
+	bCreateNodeInstance = true;
+
 	// キーのフィルタリング設定
 	TargetActorKey.AddObjectFilter(this, GET_MEMBER_NAME_CHECKED(UBossAttackSelectTask, TargetActorKey), AActor::StaticClass());
 	AIStateKey.AddEnumFilter(this, GET_MEMBER_NAME_CHECKED(UBossAttackSelectTask, AIStateKey), StaticEnum<EEnemyState>());
@@ -61,29 +63,13 @@ EBTNodeResult::Type UBossAttackSelectTask::ExecuteTask(UBehaviorTreeComponent& O
 		ValidCandidates.Add(*Candidate);
 	}
 
-	//直前と同じ行動を避ける処理
-	if (bAvoidSameState && LastSelectedState != EEnemyState::None)
-	{
-		//前回と異なるStateの候補が少なくとも一つ存在するか確認する
-		const bool bHasOtherState = ValidCandidates.ContainsByPredicate([this](const FBossAttackCandidate& Candidate){
-			return Candidate.State != LastSelectedState;
-		});
-
-		//ほかの選択肢がある場合のみ、前回と同じStateを全て除外する
-		if (bHasOtherState)
-		{
-			ValidCandidates.RemoveAll([this](const FBossAttackCandidate& Candidate) {
-				return Candidate.State == LastSelectedState;
-				});
-		}
-	}
-
 	//有効な候補が一つもない場合のフォールバック処理
 	if (ValidCandidates.IsEmpty())
 	{
 		if (FallbackState != EEnemyState::None)
 		{
 			BlackboardComp->SetValueAsEnum(AIStateKey.SelectedKeyName, static_cast<uint8>(FallbackState));
+			LastSelectedState = FallbackState;
 			return EBTNodeResult::Succeeded;
 		}
 		return EBTNodeResult::Failed;
@@ -120,9 +106,22 @@ EBTNodeResult::Type UBossAttackSelectTask::ExecuteTask(UBehaviorTreeComponent& O
 		return A.Score > B.Score;
 	});
 
-	//指定されたインデックスの要素を取得
-	const int32 SafeIndex = FMath::Clamp(SelectRankIndex, 0, ScoredCandidates.Num() - 1);
-	const EEnemyState SelectedState = ScoredCandidates[SafeIndex].State;
+	//指定されたランクを基準に候補を取得し、前回と同じStateなら次の候補へずらす
+	int32 SelectedIndex = FMath::Clamp(SelectRankIndex, 0, ScoredCandidates.Num() - 1);
+	if (bAvoidSameState && LastSelectedState != EEnemyState::None)
+	{
+		// SelectedIndex 以降で、前回と異なる最初の候補を探す
+		for (int32 i = SelectedIndex; i < ScoredCandidates.Num(); ++i)
+		{
+			if (ScoredCandidates[i].State != LastSelectedState)
+			{
+				SelectedIndex = i;
+				break;
+			}
+		}
+	}
+
+	const EEnemyState SelectedState = ScoredCandidates[SelectedIndex].State;
 
 	//Blackboardに選定結果を書き込む
 	BlackboardComp->SetValueAsEnum(AIStateKey.SelectedKeyName, static_cast<uint8>(SelectedState));
