@@ -9,62 +9,39 @@
 
 #include "BossAttackSelectTask.generated.h"
 
-/**
- * 
- */
-
-// 距離と重みを含めた抽選候補のデータ構造
+// 重みを含めた抽選候補のデータ構造
 USTRUCT(BlueprintType)
 struct FBossAttackCandidate : public FTableRowBase
 {
 	GENERATED_BODY()
 
-	//選出する行動（State）
+	// 選出する行動（State）
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI")
 	EEnemyState State = EEnemyState::NormalAttack;
 
-	//選出の重み
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI")
-	float Weight = 0.5f;
+	// 選出の重み（大きいほど選ばれやすい）
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI", meta = (ClampMin = "0.0"))
+	float Weight = 1.0f;
 
-	//この攻撃が有効になる最小距離
+	// 選出パターンに含めるかどうか
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI")
-	float MinDistance = 0.0f;
-
-	//この攻撃が有効になる最大距離
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI")
-	float MaxDistance = 1000.0f;
-	
-	//選出パターンに含めるかどうか
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI")
-	bool bIsEnabled = false;
-};
-
-//スコア算出用の一時的な構造体
-struct FScoredAttackCandidate 
-{
-	EEnemyState State = EEnemyState::None;
-	float Score = 0.0f;
+	bool bIsEnabled = true;
 };
 
 UCLASS()
 class OTOGIACTION_API UBossAttackSelectTask : public UBTTaskNode
 {
 	GENERATED_BODY()
-	
+
 public:
 	UBossAttackSelectTask();
 
 protected:
-	//タスク実行時に一回だけ呼ばれる処理
+	// タスク実行時に一回だけ呼ばれる処理
 	virtual EBTNodeResult::Type ExecuteTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory) override;
 	virtual void InitializeFromAsset(UBehaviorTree& Asset) override;
 
-	//ターゲットのBBキー
-	UPROPERTY(EditAnywhere, Category = "Blackboard")
-	FBlackboardKeySelector TargetActorKey;
-
-	//現在のStateキー
+	// 現在のStateキー
 	UPROPERTY(EditAnywhere, Category = "Blackboard")
 	FBlackboardKeySelector AIStateKey;
 
@@ -72,31 +49,15 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "AI")
 	bool bAvoidSameState = true;
 
-	//候補リスト
+	// 候補リスト
 	UPROPERTY(EditAnywhere, Category = "AI")
 	TObjectPtr<UDataTable> CandidateDataTable;
 
-	//全ての候補が距離外だった場合のフォールバック
+	// 有効な候補が一つもなかった場合のフォールバック
 	UPROPERTY(EditAnywhere, Category = "AI")
 	EEnemyState FallbackState = EEnemyState::None;
 
-	//距離の適正度にかける係数
-	UPROPERTY(EditAnywhere, Category = "AI|Score", meta = (ClampMin = "0.0"))
-	float DistanceFitnessMultiplier = 0.5f;
-
-	//DataTableのWeightにかける係数
-	UPROPERTY(EditAnywhere, Category = "AI|Score", meta = (ClampMin = "0.0"))
-	float WeightMultiplier = 0.5f;
-
-	//スコアに加算するランダムな数値の最大値
-	UPROPERTY(EditAnywhere, Category = "AI|Score", meta = (ClampMin = "0.0"))
-	float MaxRandomScore = 0.5f;
-
-	//スコア順に並んだ配列の何番目を選ぶか
-	UPROPERTY(EditAnywhere, Category = "AI|Score", meta = (ClampMin = "0"))
-	int32 SelectRankIndex = 0;
-	
 private:
-	//前回このタスクで選出したStateを記憶する
+	// 前回このタスクで選出したStateを記憶する
 	EEnemyState LastSelectedState = EEnemyState::None;
 };
