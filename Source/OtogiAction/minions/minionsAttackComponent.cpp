@@ -162,12 +162,12 @@ void UminionsAttackComponent::Attack()
 	int32 RandomAttack =FMath::RandRange(0, 99);
 
 
-	if (RandomAttack < 60)
+	if (RandomAttack < 50)
 	{
 		AttackType =EMinionsAttackType::Normal;
 
 	}
-	else if (RandomAttack < 90)
+	else if (RandomAttack < 99)
 	{
 		AttackType =EMinionsAttackType::middle;
 
@@ -218,7 +218,10 @@ void UminionsAttackComponent::Attack()
 
 	bool bActivated =ASC->TryActivateAbilitiesByTag(TargetTagContainer);
 
-
+	UE_LOG(LogTemp, Warning,
+		TEXT("[Attack] Type: %d / Activated: %d"),
+		(int32)AttackType,
+		bActivated);
 
 	// 攻撃中フラグ
 
