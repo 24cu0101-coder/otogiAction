@@ -32,7 +32,7 @@ public:
 
 private:
 
-
+	UPROPERTY()
 	UBlackboardComponent* m_blackboardComp;
 
 	ABossCharacter* m_bossCharacter;

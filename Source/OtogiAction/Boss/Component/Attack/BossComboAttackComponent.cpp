@@ -14,6 +14,15 @@ void UBossComboAttackComponent::BeginPlay()
 {
 	Super::BeginPlay();
 
+	
+
+
+
+}
+
+//攻撃開始関数
+void UBossComboAttackComponent::StartAttack_Implementation()
+{
 	m_bossCharacter = Cast <ABossCharacter>(GetOwner());
 
 	if (m_bossCharacter)
@@ -29,14 +38,6 @@ void UBossComboAttackComponent::BeginPlay()
 		UE_LOG(LogTemp, Warning, TEXT("【UBossComboAttackComponent.cpp】:fasfdas"));
 
 	}
-
-
-
-}
-
-//攻撃開始関数
-void UBossComboAttackComponent::StartAttack_Implementation()
-{
 
 
 	// 既に攻撃中なら処理を中断
@@ -64,7 +65,12 @@ void UBossComboAttackComponent::StartAttack_Implementation()
 
 void UBossComboAttackComponent::BossDirection()
 {
-	if (!m_blackboardComp) return;
+	if (!m_blackboardComp)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("【UBossComboAttackComponent.cpp】:No_m_blackboardComp"));
+
+		return;
+	}
 
 	// ブラックボードのtargetを取得
 	UObject* TargetOb = m_blackboardComp->GetValueAsObject(FName("TargetActor"));
@@ -75,6 +81,8 @@ void UBossComboAttackComponent::BossDirection()
 	// targetいないなら何もしない
 	if (!Target)
 	{
+		UE_LOG(LogTemp, Warning, TEXT("【UBossComboAttackComponent.cpp】:No_Target"));
+
 		return;
 	}
 

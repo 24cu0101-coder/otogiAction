@@ -53,7 +53,17 @@ void UBossAttackCollisionComponent::BeginPlay()
 
 void UBossAttackCollisionComponent::SetWeaponCollisionVisible(bool visible)
 {
-	if (WeaponCapsuleCollision) return;
+
+	UE_LOG(LogTemp, Warning, TEXT("【UBossAttackCollisionComponent.cpp】:sssss"));
+
+	if (WeaponCapsuleCollision)
+	{
+
+		UE_LOG(LogTemp, Warning, TEXT("【UBossAttackCollisionComponent.cpp】:ttttt"));
+
+		return;
+	}
+
 
 	// 判定を発生させる
 	if (visible)
