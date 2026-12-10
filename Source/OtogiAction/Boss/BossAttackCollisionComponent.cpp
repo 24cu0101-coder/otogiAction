@@ -56,7 +56,7 @@ void UBossAttackCollisionComponent::SetWeaponCollisionVisible(bool visible)
 
 	UE_LOG(LogTemp, Warning, TEXT("【UBossAttackCollisionComponent.cpp】:sssss"));
 
-	if (WeaponCapsuleCollision)
+	if (!WeaponCapsuleCollision)
 	{
 
 		UE_LOG(LogTemp, Warning, TEXT("【UBossAttackCollisionComponent.cpp】:ttttt"));
@@ -102,7 +102,7 @@ void UBossAttackCollisionComponent::OnWeaponOverlapBegin(UPrimitiveComponent* Ov
 		}
 
 		UGameplayStatics::ApplyDamage(
-			OtherActor, 10, InstigatorController,
+			OtherActor, 20, InstigatorController,
 			GetOwner(), UDamageType::StaticClass()
 		);
 	}
