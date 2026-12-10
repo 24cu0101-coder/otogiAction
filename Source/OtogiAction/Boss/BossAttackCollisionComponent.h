@@ -18,10 +18,10 @@ public:
 	// コンストラクタ
 	UBossAttackCollisionComponent();
 
-	UFUNCTION(BlueprintCallable,Category = "BossAttack")
+	UFUNCTION(BlueprintCallable,Category = "BossWeaponAttack")
 	void SetWeaponCollisionVisible(bool visible);
 
-	UPROPERTY(EditAnywhere,BlueprintReadWrite, Category = "BossAttack")
+	UPROPERTY(EditAnywhere,BlueprintReadWrite, Category = "BossWeaponAttack")
 	FName WeaponCollisionName = FName("AttackCollisionoComponent");
 
 protected:
