@@ -1,4 +1,3 @@
-
 #pragma once
 
 #include "CoreMinimal.h"
@@ -6,6 +5,7 @@
 #include "HeavyMinion.generated.h"
 
 class AHeavyRockActor;
+class UStaticMeshComponent;
 
 UCLASS()
 class OTOGIACTION_API AHeavyMinion : public AMinionsCharacter
@@ -34,18 +34,24 @@ public:
     float NormalAttackRadius = 250.0f;
 
     // Strong攻撃の岩の数
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HeavyMinion")
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HeavyMinion|Strong")
     int32 StrongRockCount = 5;
 
-    // Strong攻撃の岩の出現間隔
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HeavyMinion")
+    // 岩の出現間隔
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HeavyMinion|Strong")
     float StrongRockInterval = 0.25f;
 
     // 岩のBlueprintクラス
-    //UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HeavyMinion|Strong")
-    //TSubclassOf<AHeavyRockActor> AHeavyRockActor;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HeavyMinion|Strong")
+    TSubclassOf<AHeavyRockActor> HeavyRockClass;
 
     // 岩を生成する関数
-    //UFUNCTION(BlueprintCallable, Category = "HeavyMinion|Strong")
-    //void SpawnHeavyRocks();
+    UFUNCTION(BlueprintCallable, Category = "HeavyMinion|Strong")
+    void SpawnHeavyRocks();
+
+    // 強攻撃でプレイヤーに命中したか
+    bool TryRegisterStrongAttackHit();
+
+private:
+    bool bStrongAttackHitPlayer = false;
 };

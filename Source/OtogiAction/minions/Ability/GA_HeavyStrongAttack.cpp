@@ -97,6 +97,11 @@ void UGA_HeavyStrongAttack::OnPreAttackCompleted()
                 AttackMontage,
                 PlayRate);
 
+        UE_LOG(LogTemp, Warning,
+            TEXT("[Before Montage] ActorScale: %s / MeshScale: %s"),
+            *Minion->GetActorScale3D().ToString(),
+            *Minion->GetMesh()->GetRelativeScale3D().ToString());
+
         MontageTask->OnCompleted.AddDynamic(
             this,
             &UGA_HeavyStrongAttack::OnMontageCompleted);
