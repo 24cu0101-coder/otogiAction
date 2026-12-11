@@ -95,18 +95,6 @@ void UPlayerTargetComponent::ChangeTarget(const FVector2D& InputDirection)
 	// ターゲット変更
 	CurrentTargetActor = NewTarget;
 
-	UE_LOG(
-		LogTemp,
-		Warning,
-		TEXT("===== TARGET CHANGE =====")
-	);
-
-	UE_LOG(
-		LogTemp,
-		Warning,
-		TEXT("New Target : %s"),
-		*CurrentTargetActor->GetName()
-	);
 }
 
 

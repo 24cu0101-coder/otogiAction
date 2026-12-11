@@ -173,8 +173,6 @@ void USphereCollisionComponent::ExcuteAreaAttack(float Radius, FName TargetTag, 
 				}
 				// “ñdƒqƒbƒg–hŽ~ƒŠƒXƒg‚É’Ç‰Á
 				DamagedActors.Add(OverlappedActor);
-
-				UE_LOG(LogTemp, Warning, TEXT("[%s] Attacked [%s]; Damage: %f"), *Owner->GetName(), *OverlappedActor->GetName(), Damage);
 			}
 		}
 	}
