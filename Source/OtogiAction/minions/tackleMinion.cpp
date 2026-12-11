@@ -31,7 +31,7 @@ void AtackleMinion::Tick(float DeltaTime)
 
         if (AI && AI->GetBlackboardComponent())
         {
-            AActor* Player = Cast<AActor>(AI->GetBlackboardComponent()->GetValueAsObject("TargetPlayer") );
+            AActor* Player = Cast<AActor>(AI->GetBlackboardComponent()->GetValueAsObject("TargetPlayer"));
 
             if (Player)
             {
@@ -57,7 +57,7 @@ void AtackleMinion::Tick(float DeltaTime)
                 TargetLocation = Player->GetActorLocation();
 
                 // プレイヤーの方向を向く
-                FVector Direction =(TargetLocation - GetActorLocation()).GetSafeNormal2D();
+                FVector Direction = (TargetLocation - GetActorLocation()).GetSafeNormal2D();
 
                 if (!Direction.IsNearlyZero())
                 {
@@ -82,9 +82,9 @@ void AtackleMinion::Tick(float DeltaTime)
     {
         FVector CurrentLocation = GetActorLocation();
 
-        FVector Direction =(TargetLocation - StartLocation).GetSafeNormal2D();
+        FVector Direction = (TargetLocation - StartLocation).GetSafeNormal2D();
 
-        FVector NextLocation =CurrentLocation + Direction * TackleSpeed * DeltaTime;
+        FVector NextLocation = CurrentLocation + Direction * TackleSpeed * DeltaTime;
 
         float MovedDistance = FVector::Dist2D(StartLocation, NextLocation);
 
@@ -151,7 +151,7 @@ void AtackleMinion::StartCharging()
     TargetLocation = Player->GetActorLocation();
 
     // Playerの方向を向く
-    FVector Direction =(TargetLocation - GetActorLocation()).GetSafeNormal2D();
+    FVector Direction = (TargetLocation - GetActorLocation()).GetSafeNormal2D();
 
     SetActorRotation(Direction.Rotation());
 
@@ -191,10 +191,34 @@ void AtackleMinion::StartTackle()
     // 突進開始時に攻撃判定をリセット
     bHasHitPlayerDuringTackle = false;
 
+    bPreviousUseControllerRotationYaw = bUseControllerRotationYaw;
+
+    if (UCharacterMovementComponent* Movement = GetCharacterMovement())
+    {
+        bPreviousOrientRotationToMovement = Movement->bOrientRotationToMovement;
+
+        bPreviousUseControllerDesiredRotation = Movement->bUseControllerDesiredRotation;
+
+        Movement->bOrientRotationToMovement = false;
+        Movement->bUseControllerDesiredRotation = false;
+    }
+
     if (AAIController* AI = Cast<AAIController>(GetController()))
     {
         AI->StopMovement();
+
+        //プレイヤーの方向を向かなくする
+        AI->ClearFocus(EAIFocusPriority::Gameplay);
     }
+
+    bUseControllerRotationYaw = false;
+
+    if (UCharacterMovementComponent* Movement = GetCharacterMovement())
+    {
+        Movement->bOrientRotationToMovement = false;
+        Movement->bUseControllerDesiredRotation = false;
+    }
+
 
     if (TackleMontage)
     {
@@ -205,6 +229,14 @@ void AtackleMinion::StartTackle()
 // 休憩開始
 void AtackleMinion::StartResting()
 {
+    bUseControllerRotationYaw = bPreviousUseControllerRotationYaw;
+
+    if (UCharacterMovementComponent* Movement = GetCharacterMovement())
+    {
+        Movement->bOrientRotationToMovement = bPreviousOrientRotationToMovement;
+
+        Movement->bUseControllerDesiredRotation = bPreviousUseControllerDesiredRotation;
+    }
     // 状態変更
     TackleState = ETackleState::Resting;
     StateTimer = 0.0f;
@@ -214,4 +246,15 @@ void AtackleMinion::StartResting()
     {
         PlayAnimMontage(RestMontage);
     }
+}
+
+float AtackleMinion::ModifyIncomingDamage(float Damage) const
+{
+    // Rest中だけ被ダメージ3倍
+    if (TackleState == ETackleState::Resting)
+    {
+        return Damage * 3.0f;
+    }
+
+    return Damage;
 }

@@ -99,7 +99,7 @@ void AMinionsCharacter::BeginPlay()
 		}
 	}
 
-	GetWorld()->GetTimerManager().SetTimer(ShieldInputTimerHandle,this,&AMinionsCharacter::CheckShieldGuardInput,0.02f,true);
+	GetWorld()->GetTimerManager().SetTimer(ShieldInputTimerHandle, this, &AMinionsCharacter::CheckShieldGuardInput, 0.02f, true);
 
 	// Kintaro専用敵はゲーム開始時はダメージ無効
 	if (bKintaroOnlyEnemy)
@@ -206,9 +206,9 @@ void AMinionsCharacter::OnDamage(AActor* DamagedActor, float Damage, const UDama
 				// 盾で防いだときだけエフェクトを出す
 				if (ShieldGuardEffect)
 				{
-					const FVector EffectLocation = ShieldMesh? ShieldMesh->GetComponentLocation(): GetActorLocation() + GetActorForwardVector() * 50.f + FVector(0.f, 0.f, 40.f);
+					const FVector EffectLocation = ShieldMesh ? ShieldMesh->GetComponentLocation() : GetActorLocation() + GetActorForwardVector() * 50.f + FVector(0.f, 0.f, 40.f);
 
-					UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(),ShieldGuardEffect,EffectLocation,GetActorRotation());
+					UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), ShieldGuardEffect, EffectLocation, GetActorRotation());
 				}
 			}
 
@@ -216,6 +216,9 @@ void AMinionsCharacter::OnDamage(AActor* DamagedActor, float Damage, const UDama
 			return;
 		}
 	}
+
+	// 敵ごとの被ダメージ倍率を反映
+	const float FinalDamage = ModifyIncomingDamage(Damage);
 
 	//NotifyStateで攻撃中か判断
 	const bool bIgnoreHitReaction = bIsAttackInProgress;
@@ -257,7 +260,7 @@ void AMinionsCharacter::OnDamage(AActor* DamagedActor, float Damage, const UDama
 	// Tutorial中はHPを減らさない
 	if (!bTutorialNoDamage)
 	{
-		StatusComponent->TakeDamage(Damage);
+		StatusComponent->TakeDamage(FinalDamage);
 	}
 	// ヒットリアクション
 	if (!bIgnoreHitReaction && HitReactionComponent && !bHasShield)
@@ -266,13 +269,13 @@ void AMinionsCharacter::OnDamage(AActor* DamagedActor, float Damage, const UDama
 
 		if (!HitReactionComponent->IsStanceBroken())
 		{
-			HitReactionComponent->AddStance(Damage);
+			HitReactionComponent->AddStance(FinalDamage);
 		}
 
 		if (HitReactionComponent->IsStanceBreak())
 		{
 
-			HitReactionComponent->PlayHitReaction(Damage);
+			HitReactionComponent->PlayHitReaction(FinalDamage);
 
 			HitReactionComponent->SetStanceBroken(true);
 			HitReactionComponent->ResetStance();
@@ -284,7 +287,7 @@ void AMinionsCharacter::OnDamage(AActor* DamagedActor, float Damage, const UDama
 	{
 		if (!bKintaroOnlyEnemy || bCanSpawnOrb)
 		{
-			OrbSpawnComponent->SpawnOrbs(this, Damage);
+			OrbSpawnComponent->SpawnOrbs(this, FinalDamage);
 		}
 
 	}
@@ -292,7 +295,7 @@ void AMinionsCharacter::OnDamage(AActor* DamagedActor, float Damage, const UDama
 	// チュートリアル：敵に攻撃を当てた
 	if (DamageCauser && DamageCauser->IsA(ACharacter::StaticClass()))
 	{
-		ATutorialActor* TutorialManager =Cast<ATutorialActor>(UGameplayStatics::GetActorOfClass(GetWorld(),ATutorialActor::StaticClass()));
+		ATutorialActor* TutorialManager = Cast<ATutorialActor>(UGameplayStatics::GetActorOfClass(GetWorld(), ATutorialActor::StaticClass()));
 
 		if (TutorialManager)
 		{
@@ -391,7 +394,7 @@ void AMinionsCharacter::Dead()
 	}
 
 	// Montage終了後に削除
-	GetWorldTimerManager().SetTimer(DeathTimerHandle,this,&AMinionsCharacter::PlayDeathEffect,AnimDuration,false);
+	GetWorldTimerManager().SetTimer(DeathTimerHandle, this, &AMinionsCharacter::PlayDeathEffect, AnimDuration, false);
 }
 
 void AMinionsCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -486,7 +489,7 @@ void AMinionsCharacter::PlayDeathEffect()
 	// 死亡エフェクト
 	if (DeathEffect)
 	{
-		UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(),DeathEffect,GetActorLocation() + FVector(0.f, 0.f, 40.f));
+		UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), DeathEffect, GetActorLocation() + FVector(0.f, 0.f, 40.f));
 	}
 }
 
@@ -512,7 +515,7 @@ void AMinionsCharacter::SetAttackRotationLock(bool bLock)
 	if (bLock)
 	{
 		// 元の設定を保存
-		bOriginalUseControllerDesiredRotation =GetCharacterMovement()->bUseControllerDesiredRotation;
+		bOriginalUseControllerDesiredRotation = GetCharacterMovement()->bUseControllerDesiredRotation;
 
 		// AIコントローラーに合わせた回転を停止
 		GetCharacterMovement()->bUseControllerDesiredRotation = false;
@@ -520,7 +523,7 @@ void AMinionsCharacter::SetAttackRotationLock(bool bLock)
 	else
 	{
 		// 攻撃終了後に元へ戻す
-		GetCharacterMovement()->bUseControllerDesiredRotation =bOriginalUseControllerDesiredRotation;
+		GetCharacterMovement()->bUseControllerDesiredRotation = bOriginalUseControllerDesiredRotation;
 	}
 }
 
@@ -532,7 +535,7 @@ void AMinionsCharacter::CheckShieldGuardInput()
 		return;
 	}
 
-	APlayerController* PC =UGameplayStatics::GetPlayerController(GetWorld(), 0);
+	APlayerController* PC = UGameplayStatics::GetPlayerController(GetWorld(), 0);
 
 	if (!PC)
 	{
@@ -547,7 +550,7 @@ void AMinionsCharacter::CheckShieldGuardInput()
 	}
 
 	// プレイヤーとの距離
-	float DistanceSquared = FVector::DistSquared(GetActorLocation(),PlayerPawn->GetActorLocation());
+	float DistanceSquared = FVector::DistSquared(GetActorLocation(), PlayerPawn->GetActorLocation());
 
 	if (DistanceSquared > ShieldGuardRange * ShieldGuardRange)
 	{
@@ -560,12 +563,12 @@ void AMinionsCharacter::CheckShieldGuardInput()
 		//キーボード・マウス
 		PC->IsInputKeyDown(EKeys::LeftMouseButton) ||
 		PC->IsInputKeyDown(EKeys::RightMouseButton) ||
-		PC->IsInputKeyDown(EKeys::E)||
+		PC->IsInputKeyDown(EKeys::E) ||
 
 		// コントローラー
-		PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Right) || 
-		PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Left) || 
-		PC->IsInputKeyDown(EKeys::Gamepad_RightShoulder);      
+		PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Right) ||
+		PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Left) ||
+		PC->IsInputKeyDown(EKeys::Gamepad_RightShoulder);
 
 	// 押した瞬間だけ反応
 	if (bIsInputPressed)
@@ -586,9 +589,9 @@ void AMinionsCharacter::BreakShield()
 	//盾が壊れた時のエフェクト
 	if (ShieldBreakEffect)
 	{
-		const FVector BreakLocation = ShieldMesh? ShieldMesh->GetComponentLocation(): GetActorLocation() + FVector(0.f, 0.f, 40.f);
+		const FVector BreakLocation = ShieldMesh ? ShieldMesh->GetComponentLocation() : GetActorLocation() + FVector(0.f, 0.f, 40.f);
 
-		UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(),ShieldBreakEffect,BreakLocation,GetActorRotation());
+		UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), ShieldBreakEffect, BreakLocation, GetActorRotation());
 	}
 
 	// 盾所持フラグをオフにする
@@ -612,4 +615,10 @@ void AMinionsCharacter::BreakShield()
 	{
 		HitReactionComponent->PlayHitReaction(0.f);
 	}
+}
+
+//最終的なダメージを出す
+float AMinionsCharacter::ModifyIncomingDamage(float Damage) const
+{
+	return Damage;
 }

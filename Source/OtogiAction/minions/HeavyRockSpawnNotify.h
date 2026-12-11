@@ -11,9 +11,5 @@ class OTOGIACTION_API UHeavyRockSpawnNotify : public UAnimNotify
 
 public:
 
-    virtual void Notify(
-        USkeletalMeshComponent* MeshComp,
-        UAnimSequenceBase* Animation,
-        const FAnimNotifyEventReference& EventReference
-    ) override;
+    virtual void Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference) override;
 };

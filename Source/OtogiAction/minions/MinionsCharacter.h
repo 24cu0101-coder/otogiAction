@@ -146,6 +146,9 @@ public:
 	UFUNCTION()
 	void OnDamage(AActor* DamagedActor, float Damage, const UDamageType* DamageType, AController* InstigatedBy, AActor* DamageCauser);
 
+	// 受けるダメージの倍率を変更する
+	virtual float ModifyIncomingDamage(float Damage) const;
+
 	UFUNCTION()
 	void Dead();
 
@@ -191,7 +194,7 @@ public:
 	float DeathEffectDestroyDelay = 2.0f;
 
 
-	
+
 	//盾ガードすr範囲
 	UPROPERTY(EditAnywhere, Category = "Shield")
 	float ShieldGuardRange = 300.0f;
@@ -235,7 +238,7 @@ public:
 	TObjectPtr<UNiagaraSystem> ShieldBreakEffect;
 
 
-	// HitReactionComponentのゲッター（攻撃アビリティ側でも使うため）
+	// HitReactionComponentのゲッター
 	UMinionsHitReactionComponent* GetHitReactionComponent() const { return HitReactionComponent; }
 
 	// 死亡演出用の関数
@@ -249,7 +252,7 @@ public:
 private:
 	bool bIsHit = false;
 
-	bool bOriginalUseControllerDesiredRotation = true;	
+	bool bOriginalUseControllerDesiredRotation = true;
 
 public:
 	bool GetIsHitFlg() const { return bIsHit; }
