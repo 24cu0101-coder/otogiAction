@@ -54,13 +54,9 @@ void UBossAttackCollisionComponent::BeginPlay()
 void UBossAttackCollisionComponent::SetWeaponCollisionVisible(bool visible)
 {
 
-	UE_LOG(LogTemp, Warning, TEXT("【UBossAttackCollisionComponent.cpp】:sssss"));
 
 	if (!WeaponCapsuleCollision)
 	{
-
-		UE_LOG(LogTemp, Warning, TEXT("【UBossAttackCollisionComponent.cpp】:ttttt"));
-
 		return;
 	}
 
@@ -72,11 +68,15 @@ void UBossAttackCollisionComponent::SetWeaponCollisionVisible(bool visible)
 		HitActors.Empty();
 		// 判定を発生させる
 		WeaponCapsuleCollision->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+		UE_LOG(LogTemp, Warning, TEXT("【UBossAttackCollisionComponent.cpp】:sssss"));
+
 	}
 
 	else
 	{
 		WeaponCapsuleCollision->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		UE_LOG(LogTemp, Warning, TEXT("【UBossAttackCollisionComponent.cpp】:ttttt"));
+
 	}
 
 }

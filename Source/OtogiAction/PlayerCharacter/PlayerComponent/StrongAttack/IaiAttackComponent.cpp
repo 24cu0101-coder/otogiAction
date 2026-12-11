@@ -69,7 +69,7 @@ void UIaiAttackComponent::ExecuteIaiAttackAbility()
 void UIaiAttackComponent::ExecuteIaiAttackAbility2()
 {
 
-	UE_LOG(LogTemp, Warning, TEXT("【IaiAttackComponent】eeeee"));
+	//UE_LOG(LogTemp, Warning, TEXT("【IaiAttackComponent】eeeee"));
 
 	if (!IaiAttackASC || !IaiAttackAbility)
 	{
@@ -83,7 +83,7 @@ void UIaiAttackComponent::ExecuteIaiAttackAbility2()
 
 	if (!Spec)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("【IaiAttackComponent】uuuuuu"));
+		//UE_LOG(LogTemp, Warning, TEXT("【IaiAttackComponent】uuuuuu"));
 		return;
 	}
 
@@ -98,7 +98,7 @@ void UIaiAttackComponent::ExecuteIaiAttackAbility2()
 			// 記録した世界の時間からどれだけチャージしたのか数える
 			if (GetWorld())
 			{
-				UE_LOG(LogTemp, Warning, TEXT("【IaiAttackComponent】dfasfsafsfds"));
+				//UE_LOG(LogTemp, Warning, TEXT("【IaiAttackComponent】dfasfsafsfds"));
 
 
 				float ChargeDuration = GetWorld()->GetTimeSeconds() - m_chargeStartTime;
@@ -118,7 +118,7 @@ void UIaiAttackComponent::ExecuteIaiAttackAbility2()
 
 		else
 		{
-			UE_LOG(LogTemp, Warning, TEXT("【IaiAttackComponent】fffff"));
+			//UE_LOG(LogTemp, Warning, TEXT("【IaiAttackComponent】fffff"));
 
 		}
 		return;
@@ -131,13 +131,13 @@ void UIaiAttackComponent::ExecuteIaiAttackAbility2()
 
 	if (IaiAttackASC->HasMatchingGameplayTag(DodgeTag))
 	{
-		UE_LOG(LogTemp, Warning, TEXT("[IaiComp] 発動失敗: IsDodge タグが付与されています"));
+		//UE_LOG(LogTemp, Warning, TEXT("[IaiComp] 発動失敗: IsDodge タグが付与されています"));
 		return;
 	}
 
 	if (IaiAttackASC->HasMatchingGameplayTag(SAttackTag))
 	{
-		UE_LOG(LogTemp, Warning, TEXT("[IaiComp] 発動失敗: PlayerNotify.CantAttack タグが付与されています"));
+		//UE_LOG(LogTemp, Warning, TEXT("[IaiComp] 発動失敗: PlayerNotify.CantAttack タグが付与されています"));
 		return;
 	}
 
@@ -149,13 +149,13 @@ void UIaiAttackComponent::ExecuteIaiAttackAbility2()
 	// 一度目の入力時に世界の時間を記録
 	if (bActivated && GetWorld())
 	{
-		UE_LOG(LogTemp, Warning, TEXT("【IaiAttackComponent】m_chargeStartTime"));
+		//UE_LOG(LogTemp, Warning, TEXT("【IaiAttackComponent】m_chargeStartTime"));
 
 		m_chargeStartTime = GetWorld()->GetTimeSeconds();
 	}
 
 
-	UE_LOG(LogTemp, Warning, TEXT("[IaiComp] 1回目の発動試行結果: %s"), bActivated ? TEXT("SUCCESS") : TEXT("FAILED"));
+	//UE_LOG(LogTemp, Warning, TEXT("[IaiComp] 1回目の発動試行結果: %s"), bActivated ? TEXT("SUCCESS") : TEXT("FAILED"));
 	
 }
 
@@ -174,21 +174,21 @@ void UIaiAttackComponent::ChargeDamage(float chargeduration)
 {
 	if (chargeduration >= 2.4)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("【IaiAttackComponent】3"));
+		//UE_LOG(LogTemp, Warning, TEXT("【IaiAttackComponent】3"));
 
 		m_chargeDamage = 10;
 	}
 
 	else if (chargeduration >= 1.5)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("【IaiAttackComponent】2"));
+		//UE_LOG(LogTemp, Warning, TEXT("【IaiAttackComponent】2"));
 
 		m_chargeDamage = 5;
 	}
 
 	else 
 	{
-		UE_LOG(LogTemp, Warning, TEXT("【IaiAttackComponent】1"));
+		//UE_LOG(LogTemp, Warning, TEXT("【IaiAttackComponent】1"));
 
 		m_chargeDamage = 1;
 	}
@@ -207,15 +207,15 @@ void UIaiAttackComponent::Iaidebug()
 {
 	if (!PlayerActor)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("【IaiAttackComponent】NotPlayActor"));
+		//UE_LOG(LogTemp, Warning, TEXT("【IaiAttackComponent】NotPlayActor"));
 	}
 	if (!IaiAttackAbility)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("【IaiAttackComponent】NotIaiAttackAbility"));
+		//UE_LOG(LogTemp, Warning, TEXT("【IaiAttackComponent】NotIaiAttackAbility"));
 	}
 	if (!IaiAttackASC)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("【IaiAttackComponent】NotIaiAttackASC"));
+		//UE_LOG(LogTemp, Warning, TEXT("【IaiAttackComponent】NotIaiAttackASC"));
 	}	
 }
 
