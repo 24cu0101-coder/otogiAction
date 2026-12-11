@@ -27,14 +27,14 @@ USphereCollisionComponent::USphereCollisionComponent()
 
 
 // Called when the game starts
-void USphereCollisionComponent::BeginPlay()	
+void USphereCollisionComponent::BeginPlay()
 {
 	Super::BeginPlay();
 	m_iaiAttackFlag = false;
-	
+
 
 	// ...
-	
+
 	//親クラス取得
 }
 
@@ -48,7 +48,7 @@ void USphereCollisionComponent::TickComponent(float DeltaTime, ELevelTick TickTy
 }
 
 
-void USphereCollisionComponent::ExcuteAreaAttack(float Radius, FName TargetTag, float Damage,float StunPoint, float HitStopDuration, float HitStopTimeScale,float ForwardOffset,float SideOffset, USoundBase* HitSound,bool IsVisible)
+void USphereCollisionComponent::ExcuteAreaAttack(float Radius, FName TargetTag, float Damage, float StunPoint, float HitStopDuration, float HitStopTimeScale, float ForwardOffset, float SideOffset, USoundBase* HitSound, bool IsVisible)
 {
 	//コンポーネントの親クラスを取得
 	AActor* Owner = GetOwner();
@@ -57,8 +57,8 @@ void USphereCollisionComponent::ExcuteAreaAttack(float Radius, FName TargetTag, 
 	m_iaiAttack = Owner->FindComponentByClass<UIaiAttackComponent>();
 
 	if (m_iaiAttack)
-	{		
-		Damage*= m_iaiAttack->GetChargeDamage();
+	{
+		Damage *= m_iaiAttack->GetChargeDamage();
 	}
 
 	// 自身の現在位置
@@ -102,16 +102,33 @@ void USphereCollisionComponent::ExcuteAreaAttack(float Radius, FName TargetTag, 
 			AActor* OverlappedActor = Result.GetActor();
 
 			// アクターが存在し、指定のタグを持っており、まだダメージを与えていない場合
-			if (OverlappedActor && OverlappedActor->ActorHasTag(TargetTag) && !DamagedActors.Contains(OverlappedActor))
+			// 攻撃対象が存在するか
+			if (!OverlappedActor)
 			{
-					UGameplayStatics::ApplyDamage(
-						OverlappedActor,
-						Damage,
-						Owner->GetInstigatorController(),
-						Owner,
-						UDamageType::StaticClass()
-					);
-				
+				continue;
+			}
+
+			// 敵が攻撃している場合は、プレイヤー以外を無視
+			if (Owner->IsA(AMinionsCharacter::StaticClass()))
+			{
+				if (!OverlappedActor->IsA(APlayerCharacter::StaticClass()))
+				{
+					continue;
+				}
+			}
+
+			// 指定タグを持ち、まだダメージを受けていない場合
+			if (OverlappedActor->ActorHasTag(TargetTag)
+				&& !DamagedActors.Contains(OverlappedActor))
+			{
+				UGameplayStatics::ApplyDamage(
+					OverlappedActor,
+					Damage,
+					Owner->GetInstigatorController(),
+					Owner,
+					UDamageType::StaticClass()
+				);
+
 
 				//ヒットリアクションとスタン値の加算
 				if (UUHitReactionBaseComponent* HitReaction = OverlappedActor->FindComponentByClass<UUHitReactionBaseComponent>())
@@ -138,7 +155,7 @@ void USphereCollisionComponent::ExcuteAreaAttack(float Radius, FName TargetTag, 
 						SoundManager->PlaySound(HitSound);
 					}
 				}
-				
+
 				if (IsVisible)
 				{
 					//デバッグ用の表示

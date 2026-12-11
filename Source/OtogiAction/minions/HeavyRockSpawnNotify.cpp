@@ -22,5 +22,4 @@ void UHeavyRockSpawnNotify::Notify(USkeletalMeshComponent* MeshComp, UAnimSequen
     // 岩を生成
     HeavyMinion->SpawnHeavyRocks();
 
-    UE_LOG(LogTemp, Warning, TEXT("Heavy Rock Spawn Notify!"));
 }

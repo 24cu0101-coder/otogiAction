@@ -188,12 +188,6 @@ void UGA_minionsAttack_Middle::OnPreAttackCompleted()
 
 void UGA_minionsAttack_Middle::OnPreAttackInterrupted()
 {
-	UE_LOG(
-		LogTemp,
-		Warning,
-		TEXT("MIDDLE PRE ATTACK INTERRUPTED"));
-
-
 	AMinionsCharacter* Minion =
 		Cast<AMinionsCharacter>(
 			GetAvatarActorFromActorInfo());
@@ -221,12 +215,6 @@ void UGA_minionsAttack_Middle::OnPreAttackInterrupted()
 
 void UGA_minionsAttack_Middle::OnMontageCompleted()
 {
-	UE_LOG(
-		LogTemp,
-		Warning,
-		TEXT("MIDDLE ATTACK END"));
-
-
 	AMinionsCharacter* Minion =
 		Cast<AMinionsCharacter>(
 			GetAvatarActorFromActorInfo());
@@ -252,12 +240,6 @@ void UGA_minionsAttack_Middle::OnMontageCompleted()
 
 void UGA_minionsAttack_Middle::OnMontageInterrupted()
 {
-	UE_LOG(
-		LogTemp,
-		Warning,
-		TEXT("MIDDLE ATTACK INTERRUPTED"));
-
-
 	AMinionsCharacter* Minion =
 		Cast<AMinionsCharacter>(
 			GetAvatarActorFromActorInfo());

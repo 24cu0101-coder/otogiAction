@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "OtogiAction/minions/MinionsCharacter.h"
 #include "SphereCollisionComponent.generated.h"
 
 class USphereComponent;

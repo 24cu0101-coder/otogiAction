@@ -11,8 +11,7 @@ AHeavyMinion::AHeavyMinion()
     PrimaryActorTick.bCanEverTick = true;
 
     // ハンマーメッシュ
-    HammerMesh = CreateDefaultSubobject<UStaticMeshComponent>(
-        TEXT("HammerMesh"));
+    HammerMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("HammerMesh"));
 
     HammerMesh->SetupAttachment(GetMesh(), TEXT("HammerSocket"));
 
@@ -43,7 +42,6 @@ void AHeavyMinion::SpawnHeavyRocks()
 
     if (!HeavyRockClass || !GetWorld())
     {
-        UE_LOG(LogTemp, Warning, TEXT("HeavyRockClass is not set!"));
         return;
     }
 
