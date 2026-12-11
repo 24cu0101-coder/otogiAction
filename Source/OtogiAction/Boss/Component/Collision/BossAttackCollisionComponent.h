@@ -51,4 +51,13 @@ public:
 	UPROPERTY()
 	TArray<TObjectPtr<AActor>> HitActors;
 		
+private:
+
+	//ダメージ
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Parameter.Damage", meta = (AllowPrivateAccess = "true"))
+	float WeaponDamage;
+
+	////ダメージ
+	//UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Parameter.Damage", meta = (AllowPrivateAccess = "true"))
+	//float WeaponDamage;
 };

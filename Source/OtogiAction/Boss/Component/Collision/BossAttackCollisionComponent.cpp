@@ -53,13 +53,10 @@ void UBossAttackCollisionComponent::BeginPlay()
 
 void UBossAttackCollisionComponent::SetWeaponCollisionVisible(bool visible)
 {
-
-
 	if (!WeaponCapsuleCollision)
 	{
 		return;
 	}
-
 
 	// 判定を発生させる
 	if (visible)
@@ -69,16 +66,12 @@ void UBossAttackCollisionComponent::SetWeaponCollisionVisible(bool visible)
 		// 判定を発生させる
 		WeaponCapsuleCollision->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 		UE_LOG(LogTemp, Warning, TEXT("【UBossAttackCollisionComponent.cpp】:sssss"));
-
 	}
-
 	else
 	{
 		WeaponCapsuleCollision->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		UE_LOG(LogTemp, Warning, TEXT("【UBossAttackCollisionComponent.cpp】:ttttt"));
-
 	}
-
 }
 
 //
@@ -102,7 +95,7 @@ void UBossAttackCollisionComponent::OnWeaponOverlapBegin(UPrimitiveComponent* Ov
 		}
 
 		UGameplayStatics::ApplyDamage(
-			OtherActor, 20, InstigatorController,
+			OtherActor, 10, InstigatorController,
 			GetOwner(), UDamageType::StaticClass()
 		);
 	}
