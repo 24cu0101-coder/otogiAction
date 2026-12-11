@@ -1,8 +1,8 @@
----,State,MinDistance,MaxDistance,bIsEnabled
-NewRow,NormalAttack,200,1000,TRUE
-NewRow_0,ComboAttack,200,1000,TRUE
-NewRow_1,BigAttack,200,1000,TRUE
-NewRow_2,PushAttack,1200,1800,TRUE
-NewRow_3,DelayAttack,200,1000,TRUE
-NewRow_4,LongRangeAttack,1200,1800,TRUE
-NewRow_5,BackstepAttack,200,1000,TRUE
+---,State,Weight,bIsEnabled
+NewRow,NormalAttack,0.5,FALSE
+NewRow_0,ComboAttack,0.4,TRUE
+NewRow_1,BigAttack,0.3,FALSE
+NewRow_2,PushAttack,0.3,FALSE
+NewRow_3,DelayAttack,0.4,FALSE
+NewRow_4,LongRangeAttack,0.2,FALSE
+NewRow_5,BackstepAttack,0.5,FALSE

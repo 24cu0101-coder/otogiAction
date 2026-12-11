@@ -5,19 +5,46 @@
 #include "BehaviorTree/BlackboardComponent.h"
 #include "AIController.h"
 #include "GameFramework/Pawn.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
 
 UBossComboAttackComponent::UBossComboAttackComponent()
 {
+	// ベースのコンストラクタ設定を上書きし、ジャンプ中だけTickを回すように最適化
+	PrimaryComponentTick.bCanEverTick = true;
+	PrimaryComponentTick.bStartWithTickEnabled = false;
+}
+
+void UBossComboAttackComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+
+	if (!bIsJumping || !CachedOwnerCharacter)
+	{
+		return;
+	}
+
+	ElapsedTime += DeltaTime;
+	const float Alpha = FMath::Clamp(ElapsedTime / JumpDuration, 0.0f, 1.0f);
+
+	// 水平移動の補間
+	FVector NewLocation = FMath::Lerp(StartLocation, TargetLocation, Alpha);
+
+	// サイン波による放物線（山の高さ）を加算
+	NewLocation.Z += FMath::Sin(Alpha * PI) * JumpArcHeight;
+
+	// Sweep=true で壁や床へのめり込みを防止
+	CachedOwnerCharacter->SetActorLocation(NewLocation, true);
+
+	if (Alpha >= 1.0f)
+	{
+		EndJumpMovement();
+	}
 }
 
 void UBossComboAttackComponent::BeginPlay()
 {
 	Super::BeginPlay();
-
-	
-
-
-
 }
 
 //攻撃開始関数
@@ -94,6 +121,73 @@ void UBossComboAttackComponent::BossDirection()
 	FRotator rotate = BossDerection.Rotation();
 	m_bossCharacter->SetActorRotation(rotate, ETeleportType::TeleportPhysics);
 
+}
+
+//飛びつき開始処理
+void UBossComboAttackComponent::BeginJumpMovement(AActor* TargetActor, float Duration, float ArcHeight)
+{
+	if (!bIsAttacking || !TargetActor || Duration <= 0.0f)
+	{
+		return;
+	}
+
+	if (!CachedOwnerCharacter)
+	{
+		CachedOwnerCharacter = Cast<ACharacter>(GetOwner());
+	}
+	if (!CachedOwnerCharacter)
+	{
+		return;
+	}
+
+	StartLocation = CachedOwnerCharacter->GetActorLocation();
+	TargetLocation = TargetActor->GetActorLocation();
+
+	// ターゲットの少し手前に着地するようにオフセット計算
+	const FVector ToTarget2D = (TargetLocation - StartLocation).GetSafeNormal2D();
+	if (!ToTarget2D.IsNearlyZero())
+	{
+		TargetLocation -= ToTarget2D * LandingOffsetDistance;
+
+		// ターゲットの方向へボスの向きを合わせる
+		FRotator LookAtRot = ToTarget2D.Rotation();
+		CachedOwnerCharacter->SetActorRotation(LookAtRot);
+	}
+
+	JumpDuration = Duration;
+	JumpArcHeight = ArcHeight;
+	ElapsedTime = 0.0f;
+	bIsJumping = true;
+
+	// 重力の影響を切って放物線移動を制御する
+	if (UCharacterMovementComponent* MoveComp = CachedOwnerCharacter->GetCharacterMovement())
+	{
+		MoveComp->StopMovementImmediately();
+		MoveComp->SetMovementMode(MOVE_Flying);
+	}
+
+	SetComponentTickEnabled(true);
+
+}
+
+//飛びつき終了
+void UBossComboAttackComponent::EndJumpMovement()
+{
+	if (!bIsJumping)
+	{
+		return;
+	}
+
+	bIsJumping = false;
+	SetComponentTickEnabled(false);
+
+	if (CachedOwnerCharacter)
+	{
+		if (UCharacterMovementComponent* MoveComp = CachedOwnerCharacter->GetCharacterMovement())
+		{
+			MoveComp->SetMovementMode(MOVE_Walking);
+		}
+	}
 }
 
 //攻撃終了関数

@@ -17,7 +17,7 @@ struct FBossAttackCandidate : public FTableRowBase
 
 	// 選出する行動（State）
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI")
-	EEnemyState State = EEnemyState::NormalAttack;
+	EEnemyState State = EEnemyState::None;
 
 	// 選出の重み（大きいほど選ばれやすい）
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI", meta = (ClampMin = "0.0"))
