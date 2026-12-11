@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "NiagaraSystem.h"
 #include "HeavyRockActor.generated.h"
 
 class UStaticMeshComponent;
@@ -25,13 +26,17 @@ public:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Rock")
     UStaticMeshComponent* RockMesh;
 
+    // 岩が出現するときの土煙エフェクト
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Rock|Effect")
+    UNiagaraSystem* DustEffect;
+
     // 攻撃判定
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Rock")
     USphereCollisionComponent* SphereCollision;
 
     // ダメージ
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Rock")
-    float Damage = 10.0f;
+    float Damage = 30.0f;
 
     // 攻撃範囲
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Rock")
@@ -39,7 +44,7 @@ public:
 
     // スタン値
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Rock")
-    float StunPoint = 30.0f;
+    float StunPoint = 10.0f;
 
     // 地面から出てくる高さ
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Rock")

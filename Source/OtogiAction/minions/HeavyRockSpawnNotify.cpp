@@ -2,11 +2,7 @@
 
 #include "OtogiAction/minions/HeavyMinion.h"
 
-void UHeavyRockSpawnNotify::Notify(
-    USkeletalMeshComponent* MeshComp,
-    UAnimSequenceBase* Animation,
-    const FAnimNotifyEventReference& EventReference
-)
+void UHeavyRockSpawnNotify::Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference)
 {
     Super::Notify(MeshComp, Animation, EventReference);
 
@@ -16,8 +12,7 @@ void UHeavyRockSpawnNotify::Notify(
     }
 
     // Notifyが呼ばれたキャラクターを取得
-    AHeavyMinion* HeavyMinion =
-        Cast<AHeavyMinion>(MeshComp->GetOwner());
+    AHeavyMinion* HeavyMinion = Cast<AHeavyMinion>(MeshComp->GetOwner());
 
     if (!HeavyMinion)
     {

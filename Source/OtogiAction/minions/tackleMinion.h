@@ -75,7 +75,14 @@ protected:
     void StartTackle();
     void StartResting();
 
+    //旋回方向を戻す
+    bool bPreviousUseControllerRotationYaw = false;
+    bool bPreviousOrientRotationToMovement = false;
+    bool bPreviousUseControllerDesiredRotation = false;
+
     // 今回の突進ですでに攻撃が当たったか
     bool bHasHitPlayerDuringTackle = false;
+
+    virtual float ModifyIncomingDamage(float Damage) const override;
 
 };

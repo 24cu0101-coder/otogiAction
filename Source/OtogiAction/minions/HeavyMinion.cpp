@@ -56,9 +56,7 @@ void AHeavyMinion::SpawnHeavyRocks()
 
         FTimerHandle TimerHandle;
 
-        GetWorld()->GetTimerManager().SetTimer(
-            TimerHandle,
-            [WeakThis, i]()
+        GetWorld()->GetTimerManager().SetTimer(TimerHandle, [WeakThis, i]()
             {
                 if (!WeakThis.IsValid()) return;
 
@@ -73,12 +71,10 @@ void AHeavyMinion::SpawnHeavyRocks()
                 float Distance = 300.0f + (i * 220.0f);
 
                 // 正面方向に一直線に配置
-                FVector SpawnLocation =
-                    Minion->GetActorLocation() + Direction * Distance;
+                FVector SpawnLocation = Minion->GetActorLocation() + Direction * Distance;
 
                 // 地面より下から出現させる
-                SpawnLocation.Z -=
-                    Minion->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+                SpawnLocation.Z -= Minion->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 
                 FRotator SpawnRotation = Direction.Rotation();
 
@@ -86,12 +82,7 @@ void AHeavyMinion::SpawnHeavyRocks()
                 SpawnParams.Owner = Minion;
                 SpawnParams.Instigator = Minion;
 
-                Minion->GetWorld()->SpawnActor<AHeavyRockActor>(
-                    Minion->HeavyRockClass,
-                    SpawnLocation,
-                    SpawnRotation,
-                    SpawnParams
-                );
+                Minion->GetWorld()->SpawnActor<AHeavyRockActor>(Minion->HeavyRockClass, SpawnLocation, SpawnRotation, SpawnParams);
             },
             Delay,
             false
