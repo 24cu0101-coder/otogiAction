@@ -61,7 +61,6 @@ void ABossCharacter::BeginPlay()
 	}
 }
 
-
 //被弾時の処理
 float ABossCharacter::TakeDamage(
 	float DamageAmount,
@@ -223,8 +222,8 @@ void ABossCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	//経過時間を加算
-	DebugLogTimer += DeltaTime;
+	////経過時間を加算
+	//DebugLogTimer += DeltaTime;
 
 	//プレイヤー取得
 	APawn* PlayerPawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
@@ -256,8 +255,7 @@ void ABossCharacter::Tick(float DeltaTime)
 	//プレイヤーとの距離が一定値離れたらHPUIを非表示にする
 	{
 		// 表示距離
-		const float VisibleDistanceSquared =
-			FMath::Square(BossHPWidget->VisibleDistance);
+		const float VisibleDistanceSquared = BossHPWidget->VisibleDistance;
 
 		// 表示判定
 		const bool bShouldShow =
@@ -283,17 +281,17 @@ void ABossCharacter::Tick(float DeltaTime)
 		}
 	}
 
-	//一秒ごとにログを表示
-	if (DebugLogTimer >= 1.0f)
-	{
-		if (DebugLogTimer >= 1.0f)
-		{
-			DebugLogTimer = 0.0f;
+	////一秒ごとにログを表示
+	//if (DebugLogTimer >= 1.0f)
+	//{
+	//	if (DebugLogTimer >= 1.0f)
+	//	{
+	//		DebugLogTimer = 0.0f;
 
-			// 三項演算子で bool を文字列に変換して出力
-			UE_LOG(LogTemp, Log, TEXT("IsAIActivated: %s"), bIsAIActivated ? TEXT("True") : TEXT("False"));
-		}
-	}
+	//		// 三項演算子で bool を文字列に変換して出力
+	//		UE_LOG(LogTemp, Log, TEXT("IsAIActivated: %s"), bIsAIActivated ? TEXT("True") : TEXT("False"));
+	//	}
+	//}
 }
 
 

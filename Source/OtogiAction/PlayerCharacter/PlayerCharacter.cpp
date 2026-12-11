@@ -763,8 +763,6 @@ void APlayerCharacter::TargetChangeInput(const FInputActionValue& Value)
 {
 	FVector2D InputValue = Value.Get<FVector2D>();
 
-	UE_LOG(LogTemp, Warning, TEXT("Change : x=%f / Y=%f"),InputValue.X, InputValue.Y);
-
 	if (InputValue.SizeSquared() < 0.01f)return;
 
 	if (CameraSystemComp)

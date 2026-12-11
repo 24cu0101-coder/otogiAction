@@ -215,7 +215,6 @@ void UCameraSystemComponent::TargetChange(const FVector2D& InputValue)
 
 	TargetComp->ChangeTarget(InputValue);
 
-	UE_LOG(LogTemp,Warning,TEXT("TargetChangeInput : X=%f Y=%f"),InputValue.X,InputValue.Y);
 }
 
 void UCameraSystemComponent::ToggleTargetLock()
