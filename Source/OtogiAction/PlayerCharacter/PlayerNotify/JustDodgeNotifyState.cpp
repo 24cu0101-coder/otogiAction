@@ -34,9 +34,6 @@ void UJustDodgeNotifyState::NotifyEnd(USkeletalMeshComponent* MeshComp, UAnimSeq
 		{
 			// îÕàÕÇ…ì¸Ç¡ÇΩÇÁÉ^ÉOÇïtó^
 			ASC->RemoveLooseGameplayTag(m_justDodgeTag);
-
-			UE_LOG(LogTemp, Warning, TEXT("ÅyGAPlayerDodge.cppÅz: ooooooooooo"));
-
 		}
 	}
 }

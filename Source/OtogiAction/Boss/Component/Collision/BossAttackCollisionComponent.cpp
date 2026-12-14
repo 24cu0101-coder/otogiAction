@@ -65,12 +65,12 @@ void UBossAttackCollisionComponent::SetWeaponCollisionVisible(bool visible)
 		HitActors.Empty();
 		// 判定を発生させる
 		WeaponCapsuleCollision->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
-		UE_LOG(LogTemp, Warning, TEXT("【UBossAttackCollisionComponent.cpp】:sssss"));
+		//UE_LOG(LogTemp, Warning, TEXT("【UBossAttackCollisionComponent.cpp】:sssss"));
 	}
 	else
 	{
 		WeaponCapsuleCollision->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		UE_LOG(LogTemp, Warning, TEXT("【UBossAttackCollisionComponent.cpp】:ttttt"));
+		//UE_LOG(LogTemp, Warning, TEXT("【UBossAttackCollisionComponent.cpp】:ttttt"));
 	}
 }
 

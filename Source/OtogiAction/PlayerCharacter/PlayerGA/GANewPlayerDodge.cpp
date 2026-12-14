@@ -85,15 +85,6 @@ void UGANewPlayerDodge::DodgeStart()
 //通常回避の開始
 void UGANewPlayerDodge::PlayDodge()
 {
-	// 無敵tagを飛ばす(現在は必要なし)
-	IsInvincibleTag = FGameplayTag::RequestGameplayTag(FName("Invincible"));
-
-	// アビリティシステムコンポーネントがあるなら
-	if (ASC)
-	{
-		//タグを付与する
-		ASC->AddLooseGameplayTag(IsInvincibleTag);
-	}
 
 	//if (m_playerTargetComponent->GetCurrentTargetActor())
 	//{
@@ -248,11 +239,6 @@ void UGANewPlayerDodge::DodgeLocation(float Distance)
 //回避終了時の処理
 void UGANewPlayerDodge::DodgeEnd()
 {
-
-
-	ASC->RemoveLooseGameplayTag(IsInvincibleTag);
-
-
 	//timer破棄
 	GetWorld()->GetTimerManager().ClearTimer(DodgeTimer);
 	GetWorld()->GetTimerManager().ClearTimer(EndDodgeTimer);
