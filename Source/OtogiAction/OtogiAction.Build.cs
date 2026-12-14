@@ -29,6 +29,7 @@ public class OtogiAction : ModuleRules
             "MovieScene",
             "ChaosSolverEngine", 
             "GeometryCollectionEngine",
+            "FieldSystemEngine",
             "AnimGraphRuntime"
         });
 
