@@ -60,12 +60,6 @@ void UBossComboAttackComponent::StartAttack_Implementation()
 		}
 	}
 
-	else
-	{
-		UE_LOG(LogTemp, Warning, TEXT("【UBossComboAttackComponent.cpp】:fasfdas"));
-
-	}
-
 
 	// 既に攻撃中なら処理を中断
 	if (bIsAttacking)
@@ -90,11 +84,12 @@ void UBossComboAttackComponent::StartAttack_Implementation()
 	}
 }
 
+// ボスがプレイヤーを向く関数
 void UBossComboAttackComponent::BossDirection()
 {
 	if (!m_blackboardComp)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("【UBossComboAttackComponent.cpp】:No_m_blackboardComp"));
+		UE_LOG(LogTemp, Warning, TEXT("【UBossComboAttackComponent.cpp】:No_BlackboardComp"));
 
 		return;
 	}
@@ -120,6 +115,29 @@ void UBossComboAttackComponent::BossDirection()
 
 	FRotator rotate = BossDerection.Rotation();
 	m_bossCharacter->SetActorRotation(rotate, ETeleportType::TeleportPhysics);
+
+}
+
+void UBossComboAttackComponent::BeginBossDirection()
+{
+	if (!m_blackboardComp)return;
+
+
+
+
+
+
+
+
+}
+
+void UBossComboAttackComponent::EndBossDirection()
+{
+
+}
+
+void UBossComboAttackComponent::UpdateBossDirection()
+{
 
 }
 

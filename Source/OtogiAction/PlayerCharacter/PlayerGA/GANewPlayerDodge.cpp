@@ -298,15 +298,15 @@ void UGANewPlayerDodge::StickRotate()
 
 		float AddAngle = 0.0f;
 
-		if (TargetDodgeLocation() >= 0.9f)
-		{
-			AddAngle = 45.0f;
-		}
+		//if (TargetDodgeLocation() >= 0.9f)
+		//{
+		//	AddAngle = 45.0f;
+		//}
 
-		else if(TargetDodgeLocation() <= -0.9f)
-		{
-			AddAngle = -45.0f;
-		}
+		//else if(TargetDodgeLocation() <= -0.9f)
+		//{
+		//	AddAngle = -45.0f;
+		//}
 
 		TargetRotation.Yaw += AddAngle;
 

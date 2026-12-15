@@ -31,6 +31,14 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "BossAttack")
 	void BossDirection() ;
 
+	UFUNCTION(BlueprintCallable, Category = "BossAttack")
+	void BeginBossDirection();
+
+	UFUNCTION(BlueprintCallable, Category = "BossAttack")
+	void EndBossDirection();
+
+
+
 	// --- NotifyStateから呼ばれる関数 ---
 /** ジャンプ移動の開始 */
 	UFUNCTION(BlueprintCallable, Category = "Attack|Jump")
@@ -50,6 +58,12 @@ protected:
 	float MontagePlayRate = 1.0f;
 
 private:
+
+	// 毎フレーム処理する回転むてんまる
+	void UpdateBossDirection();
+
+	bool m_rotation = false;
+
 	bool bIsJumping = false;
 	float ElapsedTime = 0.0f;
 	float JumpDuration = 1.0f;
