@@ -22,22 +22,25 @@ public:
     // Sets default values for this character's properties
     ABossCharacter();
 
+    // Called every frame
+    virtual void Tick(float DeltaTime) override;
+
+    // Called to bind functionality to input
+    virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
+
     // HP取得
     float GetCurrentHP() const { return CurrentHP; }
     float GetMaxHP() const { return MaxHP; }
+
+    //トリガーから呼び出して、ボス戦を開始する
+    UFUNCTION(BlueprintCallable, Category = "Boss|AI")
+    void StartBossBattle();
 
 protected:
 
     // Called when the game starts or when spawned
     virtual void BeginPlay() override;
 
-    //追跡処理のコンポーネント
-    UPROPERTY(VisibleAnywhere)
-    TObjectPtr<UBossChaseComponent> ChaseComponent;
-
-    //見合う処理のコンポーネント
-    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "AI")
-    TObjectPtr<UBossStrafeComponent> StrafeComponent;
 
     // TakeDamage をオーバーライド
     virtual float TakeDamage(
@@ -53,6 +56,18 @@ protected:
     // モンタージュ再生終了時のコールバック
     UFUNCTION()
     void OnDeathMontageEnded(UAnimMontage* Montage, bool bInterrupted);
+
+    //オーブ生成関数
+    void SetCanSpawnOrb(bool bEnable);
+
+protected:
+    //追跡処理のコンポーネント
+    UPROPERTY(VisibleAnywhere)
+    TObjectPtr<UBossChaseComponent> ChaseComponent;
+
+    //見合う処理のコンポーネント
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "AI")
+    TObjectPtr<UBossStrafeComponent> StrafeComponent;
 
     //最大HP
     UPROPERTY(EditAnywhere, Category = "Boss|Status")
@@ -77,8 +92,6 @@ protected:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Orb")
     bool bCanSpawnOrb = false;
 
-    void SetCanSpawnOrb(bool bEnable);
-
     //SpecialAbility
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy")
     bool bKintaroOnlyEnemy = false;
@@ -94,16 +107,7 @@ protected:
     UPROPERTY(EditAnywhere, Category = "Boss|AI")
     float ActivationAIDistance = 1500.0f;
 
-public:
-
-    // Called every frame
-    virtual void Tick(float DeltaTime) override;
-
-    // Called to bind functionality to input
-    virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
-
 private:
-
     //しんでいるかどうか
     bool bIsDead = false;
 

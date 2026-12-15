@@ -29,6 +29,21 @@ ABossCharacter::ABossCharacter()
 	OrbSpawnComponent = CreateDefaultSubobject<UOrbSpawnComponent>(TEXT("OrbSpawnComponent"));
 }
 
+//トリガーから呼び出してボス戦を開始する関数
+void ABossCharacter::StartBossBattle()
+{
+	if (bIsAIActivated || bIsDead)
+	{
+		return;
+	}
+
+	if (ABossAIController* BossAI = Cast<ABossAIController>(GetController()))
+	{
+		BossAI->StartBossAI();
+		bIsAIActivated = true;
+	}
+}
+
 // Called when the game starts or when spawned
 void ABossCharacter::BeginPlay()
 {
@@ -252,34 +267,38 @@ void ABossCharacter::Tick(float DeltaTime)
 		);
 	}
 
-	//プレイヤーとの距離が一定値離れたらHPUIを非表示にする
+	//戦闘開始後かつ一定範囲内ならHPUIを表示
+	if (BossHPWidget)
 	{
-		// 表示距離
-		const float VisibleDistanceSquared = BossHPWidget->VisibleDistance;
-
-		// 表示判定
-		const bool bShouldShow =
-			DistanceToPlayer <= VisibleDistanceSquared;
-
-		BossHPWidget->SetVisibility(
-			bShouldShow
-			? ESlateVisibility::Visible
-			: ESlateVisibility::Collapsed
-		);
-	}
-
-	//AIの起動判定
-	if (!bIsAIActivated)
-	{
-		if (DistanceToPlayer <= FMath::Square(ActivationAIDistance))
+		if (!bIsAIActivated)
 		{
-			if (ABossAIController* BossAI = Cast<ABossAIController>(GetController()))
-			{
-				BossAI->StartBossAI();
-				bIsAIActivated = true;
-			}
+			BossHPWidget->SetVisibility(ESlateVisibility::Collapsed);
+		}
+		else
+		{
+			const float VisibleDistance = BossHPWidget->VisibleDistance;
+			const bool bShouldShow = DistanceToPlayer <= VisibleDistance;
+
+			BossHPWidget->SetVisibility(
+				bShouldShow
+				? ESlateVisibility::Visible
+				: ESlateVisibility::Collapsed
+			);
 		}
 	}
+
+	////AIの起動判定
+	//if (!bIsAIActivated)
+	//{
+	//	if (DistanceToPlayer <= FMath::Square(ActivationAIDistance))
+	//	{
+	//		if (ABossAIController* BossAI = Cast<ABossAIController>(GetController()))
+	//		{
+	//			BossAI->StartBossAI();
+	//			bIsAIActivated = true;
+	//		}
+	//	}
+	//}
 
 	////一秒ごとにログを表示
 	//if (DebugLogTimer >= 1.0f)
