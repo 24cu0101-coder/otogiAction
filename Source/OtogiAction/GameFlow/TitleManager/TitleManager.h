@@ -10,15 +10,15 @@
 class ABookActor;
 class AChainActor;
 class USoundManagerComponent;
+class ALevelSequenceActor;
 
 UCLASS()
 class OTOGIACTION_API ATitleManager : public AActor
 {
-	GENERATED_BODY()
-	
-public:	
-	// Sets default values for this actor's properties
-	ATitleManager();
+    GENERATED_BODY()
+
+public:
+    ATitleManager();
 
 protected:
     virtual void BeginPlay() override;
@@ -33,31 +33,37 @@ public:
     UPROPERTY(EditInstanceOnly, BlueprintReadWrite, Category = "Title Management")
     AChainActor* TargetChainActor;
 
+    // カメラが本に入っていくレベルシーケンスアクター
+    UPROPERTY(EditInstanceOnly, BlueprintReadWrite, Category = "Title Management")
+    ALevelSequenceActor* BookZoomSequenceActor;
+
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Title Settings")
     USoundBase* TitleBGM;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Title Settings")
     FName NextLevelName;
 
-    // 本が開いてからホワイトアウトが始まるまでの待ち時間（演出を見せる時間）
+    // TitleManagerが呼ばれてからホワイトアウトが始まるまでの時間（1秒）
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Title Settings")
-    float HoldBeforeFadeDuration = 1.0f;
+    float WhiteoutStartDelay = 1.0f;
 
-    // ホワイトアウトにかける時間
+    // ホワイトアウトにかける時間（4秒かけて白くする）
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Title Settings")
-    float FadeOutDuration = 1.0f;
+    float FadeOutDuration = 4.0f;
 
-    // ホワイトアウトを維持する時間
+    // ホワイトアウト開始からレベル移動するまでの時間（FadeOutDuration以上に設定する）
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Title Settings")
-    float FadeOutKeepDuration = 3.0f;
+    float FadeOutKeepDuration = 4.5f;
 
     UFUNCTION(BlueprintCallable, Category = "Title Sequences")
     void OnButtonPressed();
 
 private:
+    UFUNCTION()
     void StartWhiteout();
+
     void FinishSequenceAndOpenLevel();
 
-    FTimerHandle TimerHandle;
-
+    FTimerHandle WhiteoutDelayTimerHandle;
+    FTimerHandle LevelOpenTimerHandle;
 };
