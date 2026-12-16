@@ -10,6 +10,8 @@
 // 前方宣言
 class USceneComponent;
 class UStaticMeshComponent;
+class UBoxComponent;
+class UGimmickDamageComponent;
 
 UCLASS()
 class OTOGIACTION_API APendulumLogGimmick : public AStageGimmickBase
@@ -43,6 +45,14 @@ protected:
 
     // 丸太の位置設定
     void UpdateLogPosition();
+
+    // 縄の長さ・位置を更新
+    void UpdateRopeTransform();
+
+    // 丸太の攻撃判定
+    void CheckDamageCollision(
+        const FTransform& PreviousTransform,
+        const FTransform& CurrentTransform);
 
 protected:
 
@@ -85,6 +95,38 @@ protected:
         Category = "Pendulum|Setting",
         meta = (ClampMin = "0.0", ClampMax = "360.0"))
     float InitialPhase = 0.0f;
+
+    // 縄のメッシュの元の長さ
+    UPROPERTY(EditAnywhere, BlueprintReadWrite,
+        Category = "Pendulum|Rope",
+        meta = (ClampMin = "1.0"))
+    float RopeMeshLength = 100.0f;
+
+    // 縄の太さ
+    UPROPERTY(EditAnywhere, BlueprintReadWrite,
+        Category = "Pendulum|Rope",
+        meta = (ClampMin = "0.01"))
+    float RopeThickness = 1.0f;
+
+    // 丸太の攻撃判定範囲
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly,
+        Category = "Component")
+    TObjectPtr<UBoxComponent> DamageCollision;
+
+    // ギミック共通ダメージコンポーネント
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly,
+        Category = "Component")
+    TObjectPtr<UGimmickDamageComponent> DamageComponent;
+
+    // 攻撃判定のデバッグ表示
+    UPROPERTY(EditAnywhere, BlueprintReadWrite,
+        Category = "Pendulum|Debug")
+    bool bShowDamageCollision = false;
+
+    // 回転判定を分割する角度
+    UPROPERTY(EditAnywhere, Category = "Pendulum|Damage",
+        meta = (ClampMin = "1.0"))
+    float MaxSweepAngle = 5.0f;
 
 private:
 
