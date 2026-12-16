@@ -30,7 +30,8 @@ public class OtogiAction : ModuleRules
             "ChaosSolverEngine", 
             "GeometryCollectionEngine",
             "FieldSystemEngine",
-            "AnimGraphRuntime"
+            "AnimGraphRuntime",
+            "GeometryCache"
         });
 
 		PrivateDependencyModuleNames.AddRange(new string[] {  });

@@ -1,23 +1,21 @@
 // 担当：飯島
 
-
 #include "TitleManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Camera/PlayerCameraManager.h"
 #include "TimerManager.h"
+#include "LevelSequenceActor.h"
+#include "LevelSequencePlayer.h"
 #include "../Actor/BookActor.h"
 #include "../Actor/ChainActor.h"
 #include "../../PlayerCharacter/PlayerCharacter.h"
 #include "../../Component/Audio/BGMManager.h"
 
-// Sets default values
 ATitleManager::ATitleManager()
 {
- 	// Set this actor to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
-	PrimaryActorTick.bCanEverTick = false;
+    PrimaryActorTick.bCanEverTick = false;
 
     SoundManager = CreateDefaultSubobject<USoundManagerComponent>(TEXT("SoundManager"));
-
 }
 
 void ATitleManager::BeginPlay()
@@ -32,20 +30,39 @@ void ATitleManager::BeginPlay()
 
 void ATitleManager::OnButtonPressed()
 {
-    //鎖アクターの破壊処理を即座に実行
+    // 鎖アクターの破壊処理を即座に実行
     if (TargetChainActor)
     {
         TargetChainActor->BreakChain();
     }
 
-    //と同時に本を開く
+    // 本を開く
     if (TargetBookActor)
     {
         TargetBookActor->OpenBook();
     }
 
-    //演出を見せるため一定時間待機した後にホワイトアウトを開始
-    GetWorldTimerManager().SetTimer(TimerHandle, this, &ATitleManager::StartWhiteout, HoldBeforeFadeDuration);
+    // カメラが本に入っていくレベルシーケンスを再生
+    if (BookZoomSequenceActor && BookZoomSequenceActor->GetSequencePlayer())
+    {
+        BookZoomSequenceActor->GetSequencePlayer()->Play();
+    }
+
+    // WhiteoutStartDelay（1秒）後にホワイトアウトを開始
+    if (WhiteoutStartDelay > 0.0f)
+    {
+        GetWorldTimerManager().SetTimer(
+            WhiteoutDelayTimerHandle,
+            this,
+            &ATitleManager::StartWhiteout,
+            WhiteoutStartDelay,
+            false
+        );
+    }
+    else
+    {
+        StartWhiteout();
+    }
 }
 
 void ATitleManager::StartWhiteout()
@@ -60,7 +77,13 @@ void ATitleManager::StartWhiteout()
     }
 
     // ホワイトアウト完了後にレベル移動
-    GetWorldTimerManager().SetTimer(TimerHandle, this, &ATitleManager::FinishSequenceAndOpenLevel, FadeOutKeepDuration);
+    GetWorldTimerManager().SetTimer(
+        LevelOpenTimerHandle,
+        this,
+        &ATitleManager::FinishSequenceAndOpenLevel,
+        FadeOutKeepDuration,
+        false
+    );
 }
 
 void ATitleManager::FinishSequenceAndOpenLevel()
