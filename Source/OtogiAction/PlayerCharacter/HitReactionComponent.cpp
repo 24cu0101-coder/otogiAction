@@ -5,6 +5,7 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
+
 // Sets default values for this component's properties
 UHitReactionComponent::UHitReactionComponent()
 {
@@ -135,4 +136,57 @@ void UHitReactionComponent::OnGetUpFinished(UAnimMontage* Montage, bool bInterru
 			AnimInstance->OnMontageEnded.RemoveDynamic(this, &UHitReactionComponent::OnGetUpFinished);
 		}
 	}
+}
+
+//‚‚ÉUŒ‚‚ğ’e‚©‚ê‚½‚Æ‚«
+void UHitReactionComponent::PlayGuardStun(AActor* ShieldActor)
+{
+	ACharacter* Character = Cast<ACharacter>(GetOwner());
+
+	if (!Character || bIsGuardStunned || bIsStunned)
+	{
+		return;
+	}
+
+	bIsGuardStunned = true;
+
+	//ˆÚ“®‚ğ~‚ß‚é
+	if (UCharacterMovementComponent* MoveComp =
+		Character->GetCharacterMovement())
+	{
+		MoveComp->StopMovementImmediately();
+	}
+
+	//‚‚©‚ç—£‚ê‚é•ûŒü
+	FVector KnockbackDir = Character->GetActorLocation();
+
+	if (ShieldActor)
+	{
+		KnockbackDir -= ShieldActor->GetActorLocation();
+	}
+	else
+	{
+		KnockbackDir = -Character->GetActorForwardVector();
+	}
+
+	KnockbackDir.Z = 0.0f;
+	KnockbackDir.Normalize();
+
+	//­‚µŒã‚ë‚É‰Ÿ‚µ–ß‚·
+	Character->LaunchCharacter(KnockbackDir * GuardStunKnockback,false,false);
+
+	//’e‚©‚êƒ‚[ƒVƒ‡ƒ“
+	if (GuardStunMontage)
+	{
+		Character->PlayAnimMontage(GuardStunMontage);
+	}
+
+	//ˆê’èŠÔŒã‚ÉƒXƒ^ƒ“‰ğœ
+	GetWorld()->GetTimerManager().SetTimer(GuardStunTimerHandle,this,&UHitReactionComponent::EndGuardStun,GuardStunDuration,false);
+}
+
+//‚ƒXƒ^ƒ“‰ğœ
+void UHitReactionComponent::EndGuardStun()
+{
+	bIsGuardStunned = false;
 }

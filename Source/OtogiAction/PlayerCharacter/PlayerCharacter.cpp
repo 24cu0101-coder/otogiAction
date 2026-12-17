@@ -418,7 +418,7 @@ UAbilitySystemComponent* APlayerCharacter::GetAbilitySystemComponent() const
 void APlayerCharacter::OnCharacterMovement(const FInputActionValue& Value)
 {
 	// ダウン中なら移動入力を完全に無視する
-	if (HitReactionComp && HitReactionComp->IsStunned())
+	if (HitReactionComp &&(HitReactionComp->IsStunned() ||(Cast<UHitReactionComponent>(HitReactionComp) &&Cast<UHitReactionComponent>(HitReactionComp)->IsGuardStunned())))
 	{
 		return;
 	}
@@ -443,7 +443,7 @@ void APlayerCharacter::OnCharacterMovement(const FInputActionValue& Value)
 //カメラ操作
 void APlayerCharacter::OnCameraMovement(const FInputActionValue& Value)
 {
-	// スキルメニュー表示中はカメラを動かさない
+	//スキルメニュー表示中はカメラを動かさない
 	if (bIsSkillMenuOpen)
 	{
 		return;
@@ -458,7 +458,7 @@ void APlayerCharacter::OnCameraMovement(const FInputActionValue& Value)
 }
 void APlayerCharacter::OnCameraRecenter()
 {
-	// スキルメニュー表示中・死亡中は無効
+	//スキルメニュー表示中・死亡中は無効
 	if (bIsSkillMenuOpen || bIsDead) return;
 
 	if (CameraSystemComp)
@@ -470,8 +470,16 @@ void APlayerCharacter::OnCameraRecenter()
 //回避(髙山)
 void APlayerCharacter::OnPlayerDodge(const FInputActionValue& Value)
 {
+	//盾スタン中は回避・起き上がりを禁止
+	UHitReactionComponent* PlayerHitReaction =Cast<UHitReactionComponent>(HitReactionComp);
+
+	if (PlayerHitReaction && PlayerHitReaction->IsGuardStunned())
+	{
+		return;
+	}
+
 	//ダウン中にボタンで起き上がる
-	if (HitReactionComp && HitReactionComp->IsStunned())
+	if (HitReactionComp && (HitReactionComp->IsStunned() ||(Cast<UHitReactionComponent>(HitReactionComp) &&Cast<UHitReactionComponent>(HitReactionComp)->IsGuardStunned())))
 	{
 		if (UHitReactionComponent* PlayerHitComp = Cast<UHitReactionComponent>(HitReactionComp))
 		{
@@ -494,7 +502,7 @@ void APlayerCharacter::OnPlayerDodge(const FInputActionValue& Value)
 void APlayerCharacter::OnNormalCombo(const FInputActionValue& Value)
 {
 	//ダウン中なら移動入力を完全に無視する
-	if (HitReactionComp && HitReactionComp->IsStunned())
+	if (HitReactionComp && (HitReactionComp->IsStunned() ||(Cast<UHitReactionComponent>(HitReactionComp) &&Cast<UHitReactionComponent>(HitReactionComp)->IsGuardStunned())))
 	{
 		return;
 	}
@@ -511,7 +519,7 @@ void APlayerCharacter::OnNormalCombo(const FInputActionValue& Value)
 void APlayerCharacter::OnStrongAttack()
 {
 	//ダウン中にボタンで起き上がる
-	if (HitReactionComp && HitReactionComp->IsStunned())
+	if (HitReactionComp && (HitReactionComp->IsStunned() ||(Cast<UHitReactionComponent>(HitReactionComp) &&Cast<UHitReactionComponent>(HitReactionComp)->IsGuardStunned())))
 	{
 		return;
 	}
@@ -526,7 +534,7 @@ void APlayerCharacter::OnStrongAttack()
 void APlayerCharacter::OnIaiAttack()
 {
 	//ダウン中にボタンで起き上がる
-	if (HitReactionComp && HitReactionComp->IsStunned())
+	if (HitReactionComp && (HitReactionComp->IsStunned() ||(Cast<UHitReactionComponent>(HitReactionComp) &&Cast<UHitReactionComponent>(HitReactionComp)->IsGuardStunned())))
 	{
 		return;
 	}
@@ -563,7 +571,7 @@ void APlayerCharacter::OnSwitchSkillGroup(const FInputActionValue& Value)
 			);
 		}
 
-		// チュートリアルを次へ進める
+		//チュートリアルを次へ進める
 		ATutorialActor* TutorialManager =
 			Cast<ATutorialActor>(
 				UGameplayStatics::GetActorOfClass(
@@ -609,7 +617,7 @@ void APlayerCharacter::OnSkillMenuStarted(const FInputActionValue& Value)
 	}
 }
 
-// ボタンを離したらスキルを決定
+//ボタンを離したらスキルを決定
 void APlayerCharacter::OnSkillMenuCompleted(const FInputActionValue& Value)
 {
 	bIsSkillMenuOpen = false;
@@ -629,7 +637,7 @@ void APlayerCharacter::OnSkillMenuCompleted(const FInputActionValue& Value)
 		SkillCircle->SetMenuOpen(false);
 	}
 }
-// 右スティックでスキルを選択
+//右スティックでスキルを選択
 void APlayerCharacter::OnSkillMenuAxis(const FInputActionValue& Value)
 {
 	if (!bIsSkillMenuOpen)
@@ -637,12 +645,12 @@ void APlayerCharacter::OnSkillMenuAxis(const FInputActionValue& Value)
 		return;
 	}
 
-	// 右スティックの入力値を取得
+	//右スティックの入力値を取得
 	FVector2D StickValue = Value.Get<FVector2D>();
 
 	UE_LOG(LogTemp, Warning,TEXT("RightStick X=%f / Y=%f"),StickValue.X,StickValue.Y);
 
-	// スティックを十分に倒していない場合
+	//スティックを十分に倒していない場合
 	if (StickValue.Size() < 0.5f)
 	{
 		return;
@@ -650,26 +658,26 @@ void APlayerCharacter::OnSkillMenuAxis(const FInputActionValue& Value)
 
 	int32 NewIndex = -1;
 
-	// 左右判定
+	//左右判定
 	if (FMath::Abs(StickValue.X) > FMath::Abs(StickValue.Y))
 	{
 		if (StickValue.X < 0.0f)
 		{
-			// 左：かぐや
+			//左：かぐや
 			NewIndex = 1; 
 		}
 		else
 		{
-			// 右：浦島
+			//右：浦島
 			NewIndex = 2; 
 		}
 	}
-	// 上下判定
+	//上下判定
 	else
 	{
 		if (StickValue.Y < 0.0f)
 		{
-			// 上：金太郎
+			//上：金太郎
 			NewIndex = 0; 
 		}
 		else
