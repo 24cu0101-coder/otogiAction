@@ -11,15 +11,6 @@ ALockGateGimmick::ALockGateGimmick()
     PrimaryActorTick.bCanEverTick = true;
     PrimaryActorTick.bStartWithTickEnabled = false;
 
-    bAutoActivate = false;
-
-    // ルート
-    SceneRoot =
-        CreateDefaultSubobject<USceneComponent>(
-            TEXT("SceneRoot"));
-
-    SetRootComponent(SceneRoot);
-
     // 門の枠
     GateFrameMesh =
         CreateDefaultSubobject<UStaticMeshComponent>(
@@ -46,50 +37,24 @@ void ALockGateGimmick::Tick(float DeltaTime)
 {
     Super::Tick(DeltaTime);
 
-    if (CurrentState == ELockGateState::Opening || CurrentState == ELockGateState::Closing)
+    const EStageGateState State = GetGateState();
+
+    if (State == EStageGateState::Opening ||
+        State == EStageGateState::Closing)
     {
         UpdateGateMove(DeltaTime);
     }
 }
 
-void ALockGateGimmick::OnConstruction(const FTransform& Transform)
+// 開放開始
+void ALockGateGimmick::OnOpeningStart()
 {
-    Super::OnConstruction(Transform);
-
-    if (bStartClosed)
-    {
-        GateMesh->SetRelativeLocation(CloseLocation);
-
-        CurrentState = ELockGateState::Closed;
-    }
-    else
-    {
-        GateMesh->SetRelativeLocation(OpenLocation);
-
-        CurrentState = ELockGateState::Opened;
-    }
-}
-
-void ALockGateGimmick::OpenGate()
-{
-    if (CurrentState == ELockGateState::Opened ||
-        CurrentState == ELockGateState::Opening)
-    {
-        return;
-    }
-
     StartGateMove(true);
 }
 
-// 門を閉める
-void ALockGateGimmick::CloseGate()
+// 閉鎖開始
+void ALockGateGimmick::OnClosingStart()
 {
-    if (CurrentState == ELockGateState::Closed ||
-        CurrentState == ELockGateState::Closing)
-    {
-        return;
-    }
-
     StartGateMove(false);
 }
 
@@ -102,33 +67,27 @@ void ALockGateGimmick::StartGateMove(bool bOpen)
     MoveStartLocation =
         GateMesh->GetRelativeLocation();
 
-    if (bOpen)
-    {
-        CurrentState = ELockGateState::Opening;
+    // 移動先を設定
+    MoveTargetLocation =
+        bOpen ? OpenLocation : CloseLocation;
 
-        MoveTargetLocation = OpenLocation;
+    // 移動時間を設定
+    CurrentDuration =
+        bOpen ? OpenDuration : CloseDuration;
 
-        CurrentDuration = OpenDuration;
-    }
-    else
-    {
-        CurrentState = ELockGateState::Closing;
-
-        MoveTargetLocation = CloseLocation;
-
-        CurrentDuration = CloseDuration;
-    }
-
-    // 移動途中で開閉を切り替えた場合の
-    // 移動時間を補正
+    // 門の全移動距離
     const float TotalDistance =
-        FVector::Distance(OpenLocation, CloseLocation);
+        FVector::Distance(
+            OpenLocation,
+            CloseLocation);
 
+    // 残り移動距離
     const float RemainingDistance =
         FVector::Distance(
             MoveStartLocation,
             MoveTargetLocation);
 
+    // 移動途中で開閉を切り替えた際の時間補正
     if (TotalDistance > KINDA_SMALL_NUMBER)
     {
         CurrentDuration *=
@@ -152,10 +111,10 @@ void ALockGateGimmick::UpdateGateMove(float DeltaTime)
         0.0f,
         1.0f);
 
-    // 開閉時で補間方法を変更
     float MoveAlpha = Alpha;
 
-    if (CurrentState == ELockGateState::Closing)
+    // 閉鎖時
+    if (GetGateState() == EStageGateState::Closing)
     {
         // 加速しながら閉じる
         MoveAlpha = FMath::InterpEaseIn(
@@ -193,57 +152,35 @@ void ALockGateGimmick::FinishGateMove()
     // Tick停止
     SetActorTickEnabled(false);
 
-    if (CurrentState == ELockGateState::Opening)
+    // 開放完了
+    if (GetGateState() == EStageGateState::Opening)
     {
-        CurrentState = ELockGateState::Opened;
-
-        // 開放完了通知
-        OnGateOpened.Broadcast();
+        FinishOpening();
     }
-    else if (CurrentState == ELockGateState::Closing)
+    // 閉鎖完了
+    else if (GetGateState() == EStageGateState::Closing)
     {
-        CurrentState = ELockGateState::Closed;
-
-        // 閉鎖完了通知
-        OnGateClosed.Broadcast();
+        FinishClosing();
     }
 }
 
-// ギミック発動
-void ALockGateGimmick::OnActivate()
+// 門の初期化
+void ALockGateGimmick::OnGateReset(bool bClosed)
 {
-    Super::OnActivate();
-
-    CloseGate();
-}
-
-// ギミック停止
-void ALockGateGimmick::OnDeactivate()
-{
-    Super::OnDeactivate();
-
-    OpenGate();
-}
-
-// ギミックリセット
-void ALockGateGimmick::OnReset()
-{
-    Super::OnReset();
-
+    // 移動停止
     SetActorTickEnabled(false);
 
+    // 移動情報初期化
     ElapsedTime = 0.0f;
+    CurrentDuration = 0.0f;
 
-    if (bStartClosed)
-    {
-        GateMesh->SetRelativeLocation(CloseLocation);
+    // 初期座標へ戻す
+    GateMesh->SetRelativeLocation(
+        bClosed ? CloseLocation : OpenLocation);
 
-        CurrentState = ELockGateState::Closed;
-    }
-    else
-    {
-        GateMesh->SetRelativeLocation(OpenLocation);
+    MoveStartLocation =
+        GateMesh->GetRelativeLocation();
 
-        CurrentState = ELockGateState::Opened;
-    }
+    MoveTargetLocation = MoveStartLocation;
 }
+
