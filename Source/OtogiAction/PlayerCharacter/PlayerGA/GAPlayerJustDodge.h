@@ -78,6 +78,9 @@ private:
 	// ジャスト攻撃可能のタグ
 	FGameplayTag m_justDogeAttack;
 
+	//反撃のタグ
+	FGameplayTag m_Counter;
+
 	// 無敵のタグ
 	FGameplayTag m_invincible;
 
