@@ -29,6 +29,8 @@ public:
 
     void SetSpawnComponent(UOrbSpawnComponent* InComponent);
 
+    void SetEmergenceTarget(FVector TargetLocation);
+
 private:
     UPROPERTY(VisibleAnywhere)
     UStaticMeshComponent* MeshComponent;
@@ -68,6 +70,16 @@ private:
 
     UPROPERTY()
     float OrbDamage = 0.f;
+
+    //飛び出し中かどうか
+    bool bIsEmerging = false;
+
+    //飛び出し先の座標
+    FVector EmergenceTarget;
+
+    //飛び出す速度
+    UPROPERTY(EditAnywhere, Category = "Orb")
+    float EmergenceSpeed = 800.f;
 
 public:
 

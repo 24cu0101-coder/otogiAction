@@ -37,10 +37,15 @@ void AOrbActor::BeginPlay()
 //吸われる状態
 void AOrbActor::StartAbsorb(AActor* Target)
 {
+    //飛び出し中は吸収させない
+    if (bIsEmerging)
+    {
+        return;
+    }
+
     bIsAbsorbing = true;
     TargetActor = Target;
 }
-
 //OwnerにEnemyを設定
 void AOrbActor::SetOwnerEnemy(AActor* Enemy)
 {
@@ -50,6 +55,30 @@ void AOrbActor::SetOwnerEnemy(AActor* Enemy)
 void AOrbActor::Tick(float DeltaTime)
 {
     Super::Tick(DeltaTime);
+
+    //敵の体内から出現位置まで移動
+    if (bIsEmerging)
+    {
+        FVector NewLocation = FMath::VInterpConstantTo(GetActorLocation(),EmergenceTarget,DeltaTime,EmergenceSpeed);
+
+        SetActorLocation(NewLocation);
+
+        //目標位置に到着したか確認
+        if (FVector::Dist(NewLocation, EmergenceTarget) <= 10.f)
+        {
+            SetActorLocation(EmergenceTarget);
+
+            //飛び出し終了
+            bIsEmerging = false;
+
+            //浮遊処理の基準位置を更新
+            StartLocation = EmergenceTarget;
+            FloatTime = 0.f;
+        }
+
+        // 飛び出し中は吸収判定などを実行しない
+        return;
+    }
 
     // 自動吸収
     if (!bIsAbsorbing)
@@ -140,4 +169,14 @@ void AOrbActor::SetOrbDamage(float InDamage)
 void AOrbActor::SetSpawnComponent(UOrbSpawnComponent* InComponent)
 {
     SpawnComponent = InComponent;
+}
+
+//敵の体内から出現位置まで移動する設定
+void AOrbActor::SetEmergenceTarget(FVector TargetLocation)
+{
+    EmergenceTarget = TargetLocation;
+    bIsEmerging = true;
+
+    //移動開始位置を保存
+    StartLocation = GetActorLocation();
 }
