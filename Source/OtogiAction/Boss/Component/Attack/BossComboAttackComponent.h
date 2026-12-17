@@ -48,6 +48,40 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Attack|Jump")
 	void EndJumpMovement();
 
+
+
+
+	// サイドステップの開始
+	UFUNCTION(BlueprintCallable, Category = "Attack|SideStep")
+	void BeginSideStep();
+
+	// サイドステップの終了
+	UFUNCTION(BlueprintCallable, Category = "Attack|SideStep")
+	void EndSideStep();
+
+
+
+
+	// 突進の開始
+	UFUNCTION(BlueprintCallable, Category = "Attack|Charge")
+	void BeginCharge();
+
+	// 突進の終了
+	UFUNCTION(BlueprintCallable, Category = "Attack|Charge")
+	void EndCharge();
+
+
+
+
+	// サイドステップの速度
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Attack|SideStep")
+	float SideStepSpeed = 600.f;
+
+	// サイドステップの速度
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Attack|Charge")
+	float ChargeSpeed = 1000.f;
+
+
 protected:
 	/** ターゲットと重ならないよう手前に着地させる距離（cm） */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Attack|Jump")
@@ -62,12 +96,26 @@ private:
 	// 毎フレーム処理する回転むてんまる
 	void UpdateBossDirection();
 
+	// サイドステップの処理
+	void UpdateSideStep(float DeltaTime);
+
+	// 突進の処理
+	void UpdateCharge(float DeltaTime);
+
+	// 回転のフラグ
 	bool m_rotation = false;
 
 	bool bIsJumping = false;
 	float ElapsedTime = 0.0f;
 	float JumpDuration = 1.0f;
 	float JumpArcHeight = 350.0f;
+
+	// サイドステップ開始のフラグ
+	bool m_sideStep = false;
+
+	// 突進のフラグ
+	bool m_Charge = false;
+
 
 	FVector StartLocation = FVector::ZeroVector;
 	FVector TargetLocation = FVector::ZeroVector;
