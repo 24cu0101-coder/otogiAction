@@ -23,6 +23,7 @@
 #include "Animation/AnimMontage.h"
 #include "TimerManager.h"
 #include "Components/CapsuleComponent.h"
+#include "OtogiAction/PlayerCharacter/HitReactionComponent.h"
 
 AMinionsCharacter::AMinionsCharacter()
 {
@@ -34,7 +35,7 @@ AMinionsCharacter::AMinionsCharacter()
 	//攻撃コンポーネント
 	AttackComponent = CreateDefaultSubobject<UminionsAttackComponent>(TEXT("AttackComponent"));
 
-	// GASコンポーネント生成
+	//GASコンポーネント生成
 	AbilitySystemComponent = CreateDefaultSubobject<UAbilitySystemComponent>(TEXT("AbilitySystemComponent"));
 
 	//オーブスポーンコンポーネント
@@ -90,7 +91,7 @@ void AMinionsCharacter::BeginPlay()
 	//盾の耐久値を初期化
 	CurrentShieldDurability = MaxShieldDurability;
 
-	// プレイヤーが金太郎状態ならフラグOn
+	//プレイヤーが金太郎状態ならフラグOn
 	if (APawn* PlayerPawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0))
 	{
 		if (PlayerPawn->ActorHasTag(FName("KintaroActive")))
@@ -101,7 +102,7 @@ void AMinionsCharacter::BeginPlay()
 
 	GetWorld()->GetTimerManager().SetTimer(ShieldInputTimerHandle, this, &AMinionsCharacter::CheckShieldGuardInput, 0.02f, true);
 
-	// Kintaro専用敵はゲーム開始時はダメージ無効
+	//Kintaro専用敵はゲーム開始時はダメージ無効
 	if (bKintaroOnlyEnemy)
 	{
 		bCanTakeDamage = false;
@@ -115,7 +116,7 @@ void AMinionsCharacter::BeginPlay()
 	{
 		StatusComponent->OnDead.AddDynamic(this, &AMinionsCharacter::Dead);
 
-		// HP変更時にHPバー更新
+		//HP変更時にHPバー更新
 		StatusComponent->OnDamaged.AddDynamic(this, &AMinionsCharacter::UpdateHPWidget);
 	}
 	if (!AbilitySystemComponent)
@@ -145,7 +146,7 @@ void AMinionsCharacter::GiveDefaultAbilities()
 	{
 		int32 InputID = 0;
 
-		// ブループリント側で設定されたアビリティをループで全て付与
+		//ブループリント側で設定されたアビリティをループで全て付与
 		for (TSubclassOf<UGameplayAbility>& AbilityClass : DefaultAbilities)
 		{
 			if (AbilityClass)
@@ -173,14 +174,14 @@ void AMinionsCharacter::OnDamage(AActor* DamagedActor, float Damage, const UDama
 		return;
 	}*/
 
-	// 盾を持っている場合の処理
+	//盾を持っている場合の処理
 	if (bHasShield)
 	{
 		const bool bIsGuarding = (HitReactionComponent && HitReactionComponent->IsShieldGuarding());
 
 		if (bIsGuarding)
 		{
-			// プレイヤーを取得して「KintaroActive」タグが付いているか直接確認
+			//プレイヤーを取得して「KintaroActive」タグが付いているか直接確認
 			bool bPlayerInKintaro = bIsKintaroSkillActive;
 			if (APawn* PlayerPawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0))
 			{
@@ -203,7 +204,7 @@ void AMinionsCharacter::OnDamage(AActor* DamagedActor, float Damage, const UDama
 
 			else
 			{
-				// 盾で防いだときだけエフェクトを出す
+				//盾で防いだときだけエフェクトを出す
 				if (ShieldGuardEffect)
 				{
 					const FVector EffectLocation = ShieldMesh ? ShieldMesh->GetComponentLocation() : GetActorLocation() + GetActorForwardVector() * 50.f + FVector(0.f, 0.f, 40.f);
@@ -212,7 +213,25 @@ void AMinionsCharacter::OnDamage(AActor* DamagedActor, float Damage, const UDama
 				}
 			}
 
-			// ガード成功時は本体ダメージなし
+			//盾で防いだとき、Playerを弾く
+			if (bHasShield)
+			{
+				APawn* PlayerPawn =
+					UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
+
+				if (PlayerPawn)
+				{
+					UHitReactionComponent* PlayerHitReaction =
+						PlayerPawn->FindComponentByClass<UHitReactionComponent>();
+
+					if (PlayerHitReaction)
+					{
+						PlayerHitReaction->PlayGuardStun(this);
+					}
+				}
+			}
+
+			//ガード成功時は本体ダメージなし
 			return;
 		}
 	}
@@ -226,10 +245,10 @@ void AMinionsCharacter::OnDamage(AActor* DamagedActor, float Damage, const UDama
 	//攻撃中でなければ通常の被弾
 	if (!bIgnoreHitReaction)
 	{
-		// ここから通常の被弾処理
+		//ここから通常の被弾処理
 		SetIsHitFlg(true);
 
-		// 攻撃中断
+		//攻撃中断
 		if (IsAttacking())
 		{
 			CancelAttack();
@@ -238,13 +257,13 @@ void AMinionsCharacter::OnDamage(AActor* DamagedActor, float Damage, const UDama
 	}
 
 
-	// 被弾音
+	//被弾音
 	if (CharacterAudioComponent)
 	{
 		CharacterAudioComponent->PlayCharacterSound(ECharacterSoundType::Damage);
 	}
 
-	// 被弾エフェクト
+	//被弾エフェクト
 	if (HitEffect)
 	{
 		UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), HitEffect, GetActorLocation() + FVector(0, 0, 40.f));
@@ -257,12 +276,12 @@ void AMinionsCharacter::OnDamage(AActor* DamagedActor, float Damage, const UDama
 
 
 
-	// Tutorial中はHPを減らさない
+	//Tutorial中はHPを減らさない
 	if (!bTutorialNoDamage)
 	{
 		StatusComponent->TakeDamage(FinalDamage);
 	}
-	// ヒットリアクション
+	//ヒットリアクション
 	if (!bIgnoreHitReaction && HitReactionComponent && !bHasShield)
 	{
 		HitReactionComponent->SetHitDirection(DamageCauser);
@@ -282,24 +301,63 @@ void AMinionsCharacter::OnDamage(AActor* DamagedActor, float Damage, const UDama
 		}
 	}
 
-	// Orb生成
+	//Orb生成
 	if (OrbSpawnComponent)
 	{
 		if (!bKintaroOnlyEnemy || bCanSpawnOrb)
 		{
-			OrbSpawnComponent->SpawnOrbs(this, FinalDamage);
-		}
+			//プレイヤーの取得
+			APawn* PlayerPawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
 
+			int32 OrbMultiplier = 1;
+
+			if (PlayerPawn)
+			{
+				//プレイヤーのAbilitySystemComponentを取得
+				UAbilitySystemComponent* PlayerASC =UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(PlayerPawn);
+
+				if (PlayerASC)
+				{
+					//ジャスト回避後の反撃可能タグを確認
+					FGameplayTag CounterReadyTag =FGameplayTag::RequestGameplayTag(FName("IsDodge.Counter"));
+
+					if (PlayerASC->HasMatchingGameplayTag(CounterReadyTag))
+					{
+						//UE側で設定した倍率を適用
+						OrbMultiplier = OrbSpawnComponent->JustDodgeOrbMultiplier;
+					}
+
+					//Orb生成
+					OrbSpawnComponent->SpawnOrbs(this,FinalDamage,OrbMultiplier);
+
+					//反撃タグを消費
+					if (OrbMultiplier > 1)
+					{
+						PlayerASC->RemoveLooseGameplayTag(CounterReadyTag);				
+					}
+				}
+				else
+				{
+					//ASCが取得できなかった場合は通常生成
+					OrbSpawnComponent->SpawnOrbs(this, FinalDamage, OrbMultiplier);
+				}
+			}
+			else
+			{
+				//プレイヤーが取得できなかった場合は通常生成
+				OrbSpawnComponent->SpawnOrbs(this, FinalDamage, OrbMultiplier);
+			}
+		}
 	}
 
-	// チュートリアル：敵に攻撃を当てた
+	//チュートリアル：敵に攻撃を当てた
 	if (DamageCauser && DamageCauser->IsA(ACharacter::StaticClass()))
 	{
 		ATutorialActor* TutorialManager = Cast<ATutorialActor>(UGameplayStatics::GetActorOfClass(GetWorld(), ATutorialActor::StaticClass()));
 
 		if (TutorialManager)
 		{
-			// 現在のチュートリアルを進める
+			//現在のチュートリアルを進める
 			TutorialManager->CompleteStep(1);
 		}
 	}
@@ -328,7 +386,7 @@ void AMinionsCharacter::Dead()
 
 	Tags.Remove(FName("Enemy"));
 
-	// 死亡中は回転しない
+	//死亡中は回転しない
 	bUseControllerRotationYaw = false;
 
 	if (GetCharacterMovement())
@@ -368,17 +426,17 @@ void AMinionsCharacter::Dead()
 		}
 	}
 
-	// 当たり判定を無効化
+	//当たり判定を無効化
 	//SetActorEnableCollision(false);
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 
-	// 再生中のMontageを停止
+	//再生中のMontageを停止
 	if (GetMesh() && GetMesh()->GetAnimInstance())
 	{
 		GetMesh()->GetAnimInstance()->StopAllMontages(0.0f);
 	}
 
-	// DeathAnimationを再生
+	//DeathAnimationを再生
 	float AnimDuration = 0.0f;
 
 	if (DeathMontage && GetMesh() && GetMesh()->GetAnimInstance())
@@ -386,14 +444,14 @@ void AMinionsCharacter::Dead()
 		AnimDuration = PlayAnimMontage(DeathMontage, 1.0f);
 	}
 
-	// Montageが再生できなかった場合は即座に削除
+	//Montageが再生できなかった場合は即座に削除
 	if (AnimDuration <= 0.0f)
 	{
 		Destroy();
 		return;
 	}
 
-	// Montage終了後に削除
+	//Montage終了後に削除
 	GetWorldTimerManager().SetTimer(DeathTimerHandle, this, &AMinionsCharacter::PlayDeathEffect, AnimDuration, false);
 }
 
@@ -409,7 +467,7 @@ void AMinionsCharacter::CancelAttack()
 	bIsAttacking = false;
 
 
-	// GAS攻撃停止
+	//GAS攻撃停止
 	if (AbilitySystemComponent)
 	{
 
@@ -476,17 +534,17 @@ void AMinionsCharacter::SetAttackInProgress(bool bInProgress)
 
 void AMinionsCharacter::PlayDeathEffect()
 {
-	// HPバーを非表示
+	//HPバーを非表示
 	if (HPWidgetComponent)
 	{
 		HPWidgetComponent->SetVisibility(false);
 		HPWidgetComponent->SetHiddenInGame(true);
 	}
 
-	// Blueprint側でラグドール化
+	//Blueprint側でラグドール化
 	OnDeathAnimationFinished();
 
-	// 死亡エフェクト
+	//死亡エフェクト
 	if (DeathEffect)
 	{
 		UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), DeathEffect, GetActorLocation() + FVector(0.f, 0.f, 40.f));
@@ -514,20 +572,20 @@ void AMinionsCharacter::SetAttackRotationLock(bool bLock)
 
 	if (bLock)
 	{
-		// 元の設定を保存
+		//元の設定を保存
 		bOriginalUseControllerDesiredRotation = GetCharacterMovement()->bUseControllerDesiredRotation;
 
-		// AIコントローラーに合わせた回転を停止
+		//AIコントローラーに合わせた回転を停止
 		GetCharacterMovement()->bUseControllerDesiredRotation = false;
 	}
 	else
 	{
-		// 攻撃終了後に元へ戻す
+		//攻撃終了後に元へ戻す
 		GetCharacterMovement()->bUseControllerDesiredRotation = bOriginalUseControllerDesiredRotation;
 	}
 }
 
-// Playerの攻撃入力を監視して盾を構える
+//Playerの攻撃入力を監視して盾を構える
 void AMinionsCharacter::CheckShieldGuardInput()
 {
 	if (!bHasShield || bIsDead)
@@ -549,7 +607,7 @@ void AMinionsCharacter::CheckShieldGuardInput()
 		return;
 	}
 
-	// プレイヤーとの距離
+	//プレイヤーとの距離
 	float DistanceSquared = FVector::DistSquared(GetActorLocation(), PlayerPawn->GetActorLocation());
 
 	if (DistanceSquared > ShieldGuardRange * ShieldGuardRange)
@@ -558,7 +616,7 @@ void AMinionsCharacter::CheckShieldGuardInput()
 		return;
 	}
 
-	// 入力確認
+	//入力確認
 	bool bIsInputPressed =
 		//キーボード・マウス
 		PC->IsInputKeyDown(EKeys::LeftMouseButton) ||
@@ -570,7 +628,7 @@ void AMinionsCharacter::CheckShieldGuardInput()
 		PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Left) ||
 		PC->IsInputKeyDown(EKeys::Gamepad_RightShoulder);
 
-	// 押した瞬間だけ反応
+	//押した瞬間だけ反応
 	if (bIsInputPressed)
 	{
 		if (HitReactionComponent)

@@ -6,6 +6,7 @@
 #include "OtogiAction/GameFlow/Actor/tutorialActor.h"
 #include "Kismet/GameplayStatics.h"
 #include "SkillGaugeComponent.h"
+#include "OtogiAction/PlayerCharacter/HitReactionComponent.h"
 
 
 // Sets default values for this component's properties
@@ -70,6 +71,18 @@ void USkillComponent::SelectSkillGroup(int32 Index)
 
 void USkillComponent::RequestSkillTrigger(int32 ButtonIndex)
 {
+	//‚‚Å’e‚©‚ê‚Ä‚¢‚éŠÔ‚ÍƒXƒLƒ‹‚ğ”­“®‚Å‚«‚È‚¢
+	if (AActor* OwnerActor = GetOwner())
+	{
+		if (UHitReactionComponent* PlayerHitReaction =OwnerActor->FindComponentByClass<UHitReactionComponent>())
+		{
+			if (PlayerHitReaction->IsGuardStunned())
+			{
+				return;
+			}
+		}
+	}
+
 	//ŒÄ‚Î‚ê‚Ä‚é‚©‚ÌƒƒO
 	UE_LOG(LogTemp, Warning, TEXT(" Called RequestSkillTrigger(ButtonIndex: % d)"), ButtonIndex);	
 	if (!OwnerASC || SkillGroups.Num() == 0)
