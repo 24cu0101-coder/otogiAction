@@ -39,8 +39,9 @@ void UGAPlayerJustDodge::ActivateAbility(
 
 	m_justDogeAttack = FGameplayTag::RequestGameplayTag("IsDodge.DodgeAttack");
 	
-	m_invincible = FGameplayTag::RequestGameplayTag(FName("Invincible"));
+	m_Counter = FGameplayTag::RequestGameplayTag("IsDodge.Counter");
 
+	m_invincible = FGameplayTag::RequestGameplayTag(FName("Invincible"));
 
 	//回避開始
 	PlayJustDodge();
@@ -57,6 +58,8 @@ void UGAPlayerJustDodge::PlayJustDodge()
 	{
 		//タグを付与する
 		m_asc->AddLooseGameplayTag(m_justDogeAttack);
+		m_asc->AddLooseGameplayTag(m_Counter);
+
 	}
 
 	//再生のタスク
