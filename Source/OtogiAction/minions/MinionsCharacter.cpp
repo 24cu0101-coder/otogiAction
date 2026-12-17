@@ -23,6 +23,7 @@
 #include "Animation/AnimMontage.h"
 #include "TimerManager.h"
 #include "Components/CapsuleComponent.h"
+#include "OtogiAction/PlayerCharacter/HitReactionComponent.h"
 
 AMinionsCharacter::AMinionsCharacter()
 {
@@ -209,6 +210,24 @@ void AMinionsCharacter::OnDamage(AActor* DamagedActor, float Damage, const UDama
 					const FVector EffectLocation = ShieldMesh ? ShieldMesh->GetComponentLocation() : GetActorLocation() + GetActorForwardVector() * 50.f + FVector(0.f, 0.f, 40.f);
 
 					UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), ShieldGuardEffect, EffectLocation, GetActorRotation());
+				}
+			}
+
+			// 盾で防いだとき、Playerを弾く
+			if (bHasShield)
+			{
+				APawn* PlayerPawn =
+					UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
+
+				if (PlayerPawn)
+				{
+					UHitReactionComponent* PlayerHitReaction =
+						PlayerPawn->FindComponentByClass<UHitReactionComponent>();
+
+					if (PlayerHitReaction)
+					{
+						PlayerHitReaction->PlayGuardStun(this);
+					}
 				}
 			}
 
