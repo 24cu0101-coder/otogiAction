@@ -129,51 +129,61 @@ void UGA_HeavyStrongAttack::OnPreAttackCompleted()
 // 予備動作中断
 void UGA_HeavyStrongAttack::OnPreAttackInterrupted()
 {
-    AHeavyMinion* Minion =
-        Cast<AHeavyMinion>(GetAvatarActorFromActorInfo());
-
-    if (Minion && !Minion->IsDead())
-    {
-        Minion->SetIsAttacking(false);
-        Minion->SetAttackRotationLock(false);
-    }
-
-    EndAbility(
-        CurrentSpecHandle,
-        CurrentActorInfo,
-        CurrentActivationInfo,
-        true,
-        false);
-}
-
-// 本攻撃終了
-void UGA_HeavyStrongAttack::OnMontageCompleted()
-{
-    AHeavyMinion* Minion =
-        Cast<AHeavyMinion>(GetAvatarActorFromActorInfo());
-
-    if (Minion && !Minion->IsDead())
-    {
-        Minion->SetIsAttacking(false);
-        Minion->SetAttackRotationLock(false);
-    }
-
-    EndAbility(
-        CurrentSpecHandle,
-        CurrentActorInfo,
-        CurrentActivationInfo,
-        true,
-        false);
-}
-
-// 本攻撃中断
-void UGA_HeavyStrongAttack::OnMontageInterrupted()
-{
-    AHeavyMinion* Minion =
-        Cast<AHeavyMinion>(GetAvatarActorFromActorInfo());
+    AHeavyMinion* Minion =Cast<AHeavyMinion>(GetAvatarActorFromActorInfo());
 
     if (Minion)
     {
+        //攻撃予兆を削除
+        Minion->ClearHeavyRockWarnings();
+
+        if (!Minion->IsDead())
+        {
+            Minion->SetIsAttacking(false);
+            Minion->SetAttackRotationLock(false);
+        }
+    }
+
+    EndAbility(
+        CurrentSpecHandle,
+        CurrentActorInfo,
+        CurrentActivationInfo,
+        true,
+        false);
+}
+// 本攻撃終了
+void UGA_HeavyStrongAttack::OnMontageCompleted()
+{
+    AHeavyMinion* Minion =Cast<AHeavyMinion>(GetAvatarActorFromActorInfo());
+
+    if (Minion)
+    {
+        // 攻撃予兆を削除
+        Minion->ClearHeavyRockWarnings();
+
+        if (!Minion->IsDead())
+        {
+            Minion->SetIsAttacking(false);
+            Minion->SetAttackRotationLock(false);
+        }
+    }
+
+    EndAbility(
+        CurrentSpecHandle,
+        CurrentActorInfo,
+        CurrentActivationInfo,
+        true,
+        false);
+}
+// 本攻撃中断
+void UGA_HeavyStrongAttack::OnMontageInterrupted()
+{
+    AHeavyMinion* Minion =Cast<AHeavyMinion>(GetAvatarActorFromActorInfo());
+
+    if (Minion)
+    {
+        // 攻撃予兆を削除
+        Minion->ClearHeavyRockWarnings();
+
         Minion->SetIsAttacking(false);
         Minion->SetAttackRotationLock(false);
     }
