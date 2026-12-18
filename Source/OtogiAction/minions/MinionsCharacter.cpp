@@ -173,13 +173,26 @@ void AMinionsCharacter::OnDamage(AActor* DamagedActor, float Damage, const UDama
 
 		return;
 	}*/
+	// ジャスト回避後のカウンター攻撃中か確認
+	bool bIsCounterAttack = false;
+
+	if (APawn* PlayerPawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0))
+	{
+		if (UAbilitySystemComponent* PlayerASC =PlayerPawn->FindComponentByClass<UAbilitySystemComponent>())
+		{
+			const FGameplayTag CounterTag =FGameplayTag::RequestGameplayTag(FName("IsDodge.Counter"));
+
+			bIsCounterAttack = PlayerASC->HasMatchingGameplayTag(CounterTag);
+		}
+	}
 
 	//盾を持っている場合の処理
 	if (bHasShield)
 	{
-		const bool bIsGuarding = (HitReactionComponent && HitReactionComponent->IsShieldGuarding());
+		const bool bIsGuarding =(HitReactionComponent && HitReactionComponent->IsShieldGuarding());
 
-		if (bIsGuarding)
+		// カウンター攻撃中は盾ガードを無視する
+		if (bIsGuarding && !bIsCounterAttack)
 		{
 			//プレイヤーを取得して「KintaroActive」タグが付いているか直接確認
 			bool bPlayerInKintaro = bIsKintaroSkillActive;

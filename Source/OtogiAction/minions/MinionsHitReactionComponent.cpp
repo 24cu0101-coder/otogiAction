@@ -1,13 +1,13 @@
 #include "MinionsHitReactionComponent.h"
-
 #include "MinionsCharacter.h"
-
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
-
 #include "AIController.h"
 #include "BrainComponent.h"
 #include "TimerManager.h"
+#include "AbilitySystemComponent.h"
+#include "GameplayTagContainer.h"
+#include "Kismet/GameplayStatics.h"
 
 
 
@@ -517,6 +517,23 @@ void UMinionsHitReactionComponent::CancelStunRecovery()
 // 盾ガード入力
 void UMinionsHitReactionComponent::PlayShieldGuard()
 {
+	// プレイヤーがカウンター攻撃中なら盾を構えない
+	APawn* PlayerPawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
+
+	if (PlayerPawn)
+	{
+		UAbilitySystemComponent* PlayerASC =PlayerPawn->FindComponentByClass<UAbilitySystemComponent>();
+
+		if (PlayerASC)
+		{
+			const FGameplayTag CounterTag =FGameplayTag::RequestGameplayTag(FName("IsDodge.Counter"));
+
+			if (PlayerASC->HasMatchingGameplayTag(CounterTag))
+			{
+				return;
+			}
+		}
+	}
 	ACharacter* Character = Cast<ACharacter>(GetOwner());
 
 	if (!Character || Character->IsPendingKillPending())
@@ -558,6 +575,24 @@ void UMinionsHitReactionComponent::PlayShieldGuard()
 // ガード開始
 void UMinionsHitReactionComponent::StartShieldGuard()
 {
+	// プレイヤーがカウンター攻撃中なら盾を構えない
+	APawn* PlayerPawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
+
+	if (PlayerPawn)
+	{
+		UAbilitySystemComponent* PlayerASC =PlayerPawn->FindComponentByClass<UAbilitySystemComponent>();
+
+		if (PlayerASC)
+		{
+			const FGameplayTag CounterTag =FGameplayTag::RequestGameplayTag(FName("IsDodge.Counter"));
+
+			if (PlayerASC->HasMatchingGameplayTag(CounterTag))
+			{
+				EndShieldGuard();
+				return;
+			}
+		}
+	}
 	//ACharacter* Character = Cast<ACharacter>(GetOwner());
 	AMinionsCharacter* Minion = Cast<AMinionsCharacter>(GetOwner());
 
