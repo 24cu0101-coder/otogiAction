@@ -1,17 +1,17 @@
-// Fill out your copyright notice in the Description page of Project Settings.
+//担当：飯島
+//戦闘エリア・フェーズ進行管理
 
 #include "phaseManager.h"
 
 #include "OtogiAction/minions/MinionsCharacter.h"
 #include "OtogiAction/minions/LongRangeMinion.h"
+#include "OtogiAction/PlayerCharacter/PlayerCharacter.h"
+
+#include "OtogiAction/Object/StageGimmick/Gate/Base/StageGateBase.h"
 
 #include "Kismet/GameplayStatics.h"
-#include "Sound/SoundBase.h"
-
-#include "GameFramework/Pawn.h"
-#include "GameFramework/Actor.h"
-
 #include "Components/BoxComponent.h"
+#include "GameFramework/Pawn.h"
 #include "TimerManager.h"
 
 
@@ -22,12 +22,11 @@
 static bool IsManagedEnemyDead(ACharacter* Character)
 {
 	if (!IsValid(Character))
-	{
 		return true;
-	}
 
 	// 通常Minion・盾持ちMinion
-	if (AMinionsCharacter* Minion = Cast<AMinionsCharacter>(Character))
+	if (AMinionsCharacter* Minion =
+		Cast<AMinionsCharacter>(Character))
 	{
 		return Minion->IsDead();
 	}
@@ -39,43 +38,63 @@ static bool IsManagedEnemyDead(ACharacter* Character)
 		return LongRangeMinion->IsDead();
 	}
 
-	// その他のACharacter派生クラス
-	// 専用の死亡フラグがない場合はDestroyされるまで生存扱い
+	// その他のキャラクター
 	return Character->IsActorBeingDestroyed();
 }
 
-
 // =====================================
-// Constructor
+// コンストラクタ
 // =====================================
 
 AphaseManager::AphaseManager()
 {
 	PrimaryActorTick.bCanEverTick = true;
 
-	// 戦闘範囲Boxを作成
+	// 戦闘範囲Box
 	AreaBox = CreateDefaultSubobject<UBoxComponent>(
-		TEXT("AreaBox")
-	);
+		TEXT("AreaBox"));
 
 	SetRootComponent(AreaBox);
 
-	AreaBox->SetBoxExtent(FVector(1000.0f, 1000.0f, 500.0f));
+	AreaBox->SetBoxExtent(
+		FVector(1000.0f, 1000.0f, 500.0f));
 
 	AreaBox->SetCollisionEnabled(
-		ECollisionEnabled::QueryOnly
-	);
+		ECollisionEnabled::QueryOnly);
 
 	AreaBox->SetCollisionObjectType(ECC_WorldDynamic);
 
-	AreaBox->SetCollisionResponseToAllChannels(ECR_Ignore);
+	AreaBox->SetCollisionResponseToAllChannels(
+		ECR_Ignore);
 
 	AreaBox->SetCollisionResponseToChannel(
-		ECC_Pawn,
-		ECR_Overlap
-	);
+		ECC_Pawn, ECR_Overlap);
 
 	AreaBox->SetGenerateOverlapEvents(true);
+
+	// プレイヤー侵入検知Box
+	EntranceTrigger =
+		CreateDefaultSubobject<UBoxComponent>(
+			TEXT("EntranceTrigger"));
+
+	EntranceTrigger->SetupAttachment(AreaBox);
+
+	EntranceTrigger->SetBoxExtent(
+		FVector(200.0f, 300.0f, 200.0f));
+
+	EntranceTrigger->SetCollisionEnabled(
+		ECollisionEnabled::QueryOnly);
+
+	EntranceTrigger->SetCollisionObjectType(
+		ECC_WorldDynamic);
+
+	EntranceTrigger->SetCollisionResponseToAllChannels(
+		ECR_Ignore);
+
+	EntranceTrigger->SetCollisionResponseToChannel(
+		ECC_Pawn, ECR_Overlap);
+
+	EntranceTrigger->SetGenerateOverlapEvents(true);
 }
 
 
@@ -87,22 +106,55 @@ void AphaseManager::BeginPlay()
 {
 	Super::BeginPlay();
 
-	UE_LOG(
-		LogTemp,
-		Warning,
-		TEXT("===== BOSS PHASE MANAGER BEGIN PLAY =====")
-	);
-
-	// 最初はPhase1
 	CurrentPhase = EBossPhase::Phase1;
 
-	// BGM
-	PlayPhaseBGM(NormalPhaseBGM);
+	CurrentBattleState =
+		EPhaseBattleState::Waiting;
 
-	// Phase1 Minion取得
-	FindPhase1Minions();
+	// 従来のフェーズマネージャーとして使用
+	if (!bUseEntranceTrigger)
+	{
+		EntranceTrigger->SetCollisionEnabled(
+			ECollisionEnabled::NoCollision);
+
+		BeginPhaseBattle();
+
+		return;
+	}
+
+	// ゲート設定確認
+	if (!ValidateGates())
+	{
+		UE_LOG(LogTemp, Error,
+			TEXT("%s : Gate Setting Error"),
+			*GetName());
+
+		EntranceTrigger->SetCollisionEnabled(
+			ECollisionEnabled::NoCollision);
+
+		return;
+	}
+
+	// ゲートのデリゲート登録
+	BindGateDelegates();
+
+	// 侵入検知デリゲート登録
+	EntranceTrigger->OnComponentBeginOverlap.AddUniqueDynamic(
+		this,
+		&AphaseManager::OnEntranceOverlap);
+
+	// 開始時点でプレイヤーが侵入している場合
+	TArray<AActor*> OverlappingActors;
+
+	EntranceTrigger->GetOverlappingActors(
+		OverlappingActors,
+		APlayerCharacter::StaticClass());
+
+	if (!OverlappingActors.IsEmpty())
+	{
+		StartBattle();
+	}
 }
-
 
 // =====================================
 // Tick
@@ -112,32 +164,365 @@ void AphaseManager::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
+	// 戦闘中以外は処理しない
+	if (!IsInBattle())
+		return;
+
+	// リスポーン中は進行しない
 	if (bIsRespawning)
+		return;
+
+	switch (CurrentPhase)
+	{
+	case EBossPhase::Phase1:
+
+		CheckPhase1Clear();
+
+		break;
+
+	case EBossPhase::Phase2:
+
+		CheckPhase2Clear();
+
+		break;
+
+	case EBossPhase::Phase3:
+
+		CheckPhase3Clear();
+
+		break;
+
+	case EBossPhase::BossPhase1:
+
+		CheckBossPhase1Clear();
+
+		break;
+
+	default:
+
+		break;
+	}
+}
+
+// =====================================
+// ゲートの設定確認
+// =====================================
+
+bool AphaseManager::ValidateGates() const
+{
+	// 入口・出口が設定されているか
+	if (EntranceGates.IsEmpty() ||
+		ExitGates.IsEmpty())
+	{
+		return false;
+	}
+
+	// 対応している最終フェーズか
+	if (FinalBattlePhase == EBossPhase::BossPhase2 ||
+		FinalBattlePhase == EBossPhase::Clear)
+	{
+		return false;
+	}
+
+	// 重複登録確認用
+	TSet<AStageGateBase*> RegisteredGates;
+
+	// 入口
+	for (AStageGateBase* Gate : EntranceGates)
+	{
+		if (!IsValid(Gate))
+			return false;
+
+		if (RegisteredGates.Contains(Gate))
+			return false;
+
+		RegisteredGates.Add(Gate);
+	}
+
+	// 出口
+	for (AStageGateBase* Gate : ExitGates)
+	{
+		if (!IsValid(Gate))
+			return false;
+
+		if (RegisteredGates.Contains(Gate))
+			return false;
+
+		RegisteredGates.Add(Gate);
+	}
+
+	return true;
+}
+
+// =====================================
+// ゲートのデリゲート登録
+// =====================================
+
+void AphaseManager::BindGateDelegates()
+{
+	// 入口
+	for (AStageGateBase* Gate : EntranceGates)
+	{
+		if (!IsValid(Gate))
+			continue;
+
+		Gate->OnGateClosed.AddUniqueDynamic(
+			this,
+			&AphaseManager::OnGateClosed);
+	}
+
+	// 出口
+	for (AStageGateBase* Gate : ExitGates)
+	{
+		if (!IsValid(Gate))
+			continue;
+
+		Gate->OnGateClosed.AddUniqueDynamic(
+			this,
+			&AphaseManager::OnGateClosed);
+	}
+}
+
+// =====================================
+// プレイヤー侵入検知
+// =====================================
+
+void AphaseManager::OnEntranceOverlap(
+	UPrimitiveComponent* OverlappedComponent,
+	AActor* OtherActor,
+	UPrimitiveComponent* OtherComp,
+	int32 OtherBodyIndex,
+	bool bFromSweep,
+	const FHitResult& SweepResult)
+{
+	// 侵入待ち状態以外は無視
+	if (CurrentBattleState !=
+		EPhaseBattleState::Waiting)
 	{
 		return;
 	}
 
-	if (CurrentPhase == EBossPhase::Phase1)
-	{
-		CheckPhase1Clear();
-	}
-	else if (CurrentPhase == EBossPhase::Phase2)
-	{
-		CheckPhase2Clear();
-	}
-	else if (CurrentPhase == EBossPhase::Phase3)
-	{
-		CheckPhase3Clear();
-	}
-	else if (CurrentPhase == EBossPhase::BossPhase1)
-	{
-		CheckBossPhase1Clear();
-	}
+	// プレイヤー以外は無視
+	if (!IsValid(OtherActor))
+		return;
+
+	if (!OtherActor->IsA<APlayerCharacter>())
+		return;
+
+	StartBattle();
 }
 
+// =====================================
+// 戦闘開始
+// =====================================
+
+void AphaseManager::StartBattle()
+{
+	if (CurrentBattleState !=
+		EPhaseBattleState::Waiting)
+	{
+		return;
+	}
+
+	// 従来方式
+	if (!bUseEntranceTrigger)
+	{
+		BeginPhaseBattle();
+
+		return;
+	}
+
+	if (!ValidateGates())
+		return;
+
+	// ゲート閉鎖待ち
+	CurrentBattleState =
+		EPhaseBattleState::ClosingGates;
+
+	// 二重発動防止
+	EntranceTrigger->SetCollisionEnabled(
+		ECollisionEnabled::NoCollision);
+
+	// 入口ゲートを閉める
+	for (AStageGateBase* Gate : EntranceGates)
+	{
+		if (!IsValid(Gate))
+			continue;
+
+		Gate->CloseGate();
+	}
+
+	// 出口ゲートを閉める
+	for (AStageGateBase* Gate : ExitGates)
+	{
+		if (!IsValid(Gate))
+			continue;
+
+		Gate->CloseGate();
+	}
+
+	// 既に閉鎖している場合も考慮
+	CheckBattleStart();
+}
 
 // =====================================
-// Phase1 Minion取得
+// 全ゲート閉鎖確認
+// =====================================
+
+bool AphaseManager::AreAllGatesClosed() const
+{
+	// 入口
+	for (AStageGateBase* Gate : EntranceGates)
+	{
+		if (!IsValid(Gate))
+			return false;
+
+		if (!Gate->IsGateClosed())
+			return false;
+	}
+
+	// 出口
+	for (AStageGateBase* Gate : ExitGates)
+	{
+		if (!IsValid(Gate))
+			return false;
+
+		if (!Gate->IsGateClosed())
+			return false;
+	}
+
+	return true;
+}
+
+// =====================================
+// ゲート閉鎖完了通知
+// =====================================
+
+void AphaseManager::OnGateClosed()
+{
+	CheckBattleStart();
+}
+
+// =====================================
+// 戦闘開始条件の確認
+// =====================================
+
+void AphaseManager::CheckBattleStart()
+{
+	if (CurrentBattleState !=
+		EPhaseBattleState::ClosingGates)
+	{
+		return;
+	}
+
+	// 全て閉鎖するまで待機
+	if (!AreAllGatesClosed())
+		return;
+
+	BeginPhaseBattle();
+}
+
+// =====================================
+// 実際の戦闘開始処理
+// =====================================
+
+void AphaseManager::BeginPhaseBattle()
+{
+	if (CurrentBattleState != EPhaseBattleState::Waiting &&
+		CurrentBattleState != EPhaseBattleState::ClosingGates)
+	{
+		return;
+	}
+
+	// 戦闘中へ変更
+	CurrentBattleState =
+		EPhaseBattleState::InBattle;
+
+	CurrentPhase = EBossPhase::Phase1;
+
+	// BGM再生
+	PlayPhaseBGM(NormalPhaseBGM);
+
+	// Phase1の敵を取得
+	FindPhase1Minions();
+
+	// 戦闘開始通知
+	OnPhaseBattleStarted.Broadcast();
+
+	UE_LOG(LogTemp, Log,
+		TEXT("%s : Battle Start"),
+		*GetName());
+}
+
+// =====================================
+// 最終フェーズ判定
+// =====================================
+
+bool AphaseManager::TryFinishBattle(
+	EBossPhase ClearedPhase)
+{
+	if (!IsInBattle())
+		return false;
+
+	// 従来方式では従来通りフェーズを進める
+	if (!bUseEntranceTrigger)
+		return false;
+
+	// 最終フェーズでなければ継続
+	if (ClearedPhase != FinalBattlePhase)
+		return false;
+
+	FinishBattle();
+
+	return true;
+}
+
+// =====================================
+// 戦闘終了
+// =====================================
+
+void AphaseManager::FinishBattle()
+{
+	if (!IsInBattle())
+		return;
+
+	// 戦闘終了状態へ変更
+	CurrentBattleState =
+		EPhaseBattleState::Cleared;
+
+	CurrentPhase = EBossPhase::Clear;
+
+	// 出口のゲートを開放
+	for (AStageGateBase* Gate : ExitGates)
+	{
+		if (!IsValid(Gate))
+			continue;
+
+		Gate->OpenGate();
+	}
+
+	// 必要に応じて入口も開放
+	if (bOpenEntranceOnClear)
+	{
+		for (AStageGateBase* Gate : EntranceGates)
+		{
+			if (!IsValid(Gate))
+				continue;
+
+			Gate->OpenGate();
+		}
+	}
+
+	// 戦闘終了通知
+	OnPhaseBattleCleared.Broadcast();
+
+	UE_LOG(LogTemp, Log,
+		TEXT("%s : Battle Clear"),
+		*GetName());
+}
+
+// =====================================
+// Phase1の敵取得
 // =====================================
 
 void AphaseManager::FindPhase1Minions()
@@ -148,322 +533,320 @@ void AphaseManager::FindPhase1Minions()
 
 	TArray<AActor*> FoundActors;
 
-	// ACharacterを継承した敵を取得
 	UGameplayStatics::GetAllActorsOfClass(
 		GetWorld(),
 		ACharacter::StaticClass(),
-		FoundActors
-	);
+		FoundActors);
 
-	// Box範囲内の敵だけ登録
 	for (AActor* Actor : FoundActors)
 	{
-		ACharacter* Character = Cast<ACharacter>(Actor);
+		ACharacter* Character =
+			Cast<ACharacter>(Actor);
 
 		if (!IsValid(Character))
+			continue;
+
+		// プレイヤー除外
+		if (Character ==
+			UGameplayStatics::GetPlayerCharacter(
+				GetWorld(), 0))
 		{
 			continue;
 		}
 
-		// プレイヤーは除外
-		if (Character == UGameplayStatics::GetPlayerCharacter(GetWorld(), 0))
-		{
-			continue;
-		}
-
-		// 管理対象の敵だけ登録
-		bool bIsSupportedEnemy =
-			Character->IsA(AMinionsCharacter::StaticClass()) ||
-			Character->IsA(ALongRangeMinion::StaticClass());
+		// 対応する敵か確認
+		const bool bIsSupportedEnemy =
+			Character->IsA(
+				AMinionsCharacter::StaticClass()) ||
+			Character->IsA(
+				ALongRangeMinion::StaticClass());
 
 		if (!bIsSupportedEnemy)
-		{
 			continue;
-		}
 
-		// Actorの位置をBoxのローカル座標に変換
-		FVector LocalLocation =
-			AreaBox->GetComponentTransform().InverseTransformPosition(
-				Character->GetActorLocation()
-			);
+		// Boxのローカル座標に変換
+		const FVector LocalLocation =
+			AreaBox->GetComponentTransform()
+			.InverseTransformPosition(
+				Character->GetActorLocation());
 
-		FVector BoxExtent = AreaBox->GetUnscaledBoxExtent();
+		const FVector BoxExtent =
+			AreaBox->GetUnscaledBoxExtent();
 
-		// Boxの範囲内か確認
-		bool bInsideArea =
+		// 戦闘範囲内か確認
+		const bool bInsideArea =
 			FMath::Abs(LocalLocation.X) <= BoxExtent.X &&
 			FMath::Abs(LocalLocation.Y) <= BoxExtent.Y &&
 			FMath::Abs(LocalLocation.Z) <= BoxExtent.Z;
 
-		if (bInsideArea)
-		{
-			Phase1Minions.Add(Character);
+		if (!bInsideArea)
+			continue;
 
-			// 通常Minion系だけKintaroSkillを反映
-			ApplyKintaroSkillToMinion(Character);
+		// 敵を登録
+		Phase1Minions.AddUnique(Character);
 
-			UE_LOG(
-				LogTemp,
-				Warning,
-				TEXT("[Phase1] Enemy Registered: %s"),
-				*Character->GetName()
-			);
-		}
+		// 金太郎スキル状態を反映
+		ApplyKintaroSkillToMinion(Character);
 	}
 
-	if (Phase1Minions.Num() > 0)
-	{
-		bHasPhase1Minions = true;
-	}
+	bHasPhase1Minions =
+		!Phase1Minions.IsEmpty();
 
-	UE_LOG(
-		LogTemp,
-		Warning,
-		TEXT("[Phase1] Registered Enemy Count: %d"),
-		Phase1Minions.Num()
-	);
+	UE_LOG(LogTemp, Log,
+		TEXT("%s : Phase1 Enemy Count = %d"),
+		*GetName(),
+		Phase1Minions.Num());
 }
 
+// =====================================
+// 雑魚敵の共通スポーン処理
+// =====================================
+
+void AphaseManager::SpawnMinionGroups(
+	const TArray<FPhaseMinionSpawnData>& Groups,
+	TArray<ACharacter*>& OutMinions)
+{
+	OutMinions.Empty();
+
+	if (!GetWorld())
+		return;
+
+	// 敵グループごとに生成
+	for (const FPhaseMinionSpawnData& Group : Groups)
+	{
+		if (!Group.MinionClass)
+			continue;
+
+		for (int32 i = 0; i < Group.SpawnCount; i++)
+		{
+			// スポーン位置確認
+			if (!Group.SpawnTransforms.IsValidIndex(i))
+			{
+				UE_LOG(LogTemp, Warning,
+					TEXT("SpawnTransform is missing : %d"),
+					i);
+
+				continue;
+			}
+
+			// Manager基準のローカル座標を
+			// ワールド座標へ変換
+			const FTransform SpawnTransform =
+				Group.SpawnTransforms[i] *
+				GetActorTransform();
+
+			FActorSpawnParameters SpawnParams;
+
+			SpawnParams.SpawnCollisionHandlingOverride =
+				ESpawnActorCollisionHandlingMethod::
+				AdjustIfPossibleButAlwaysSpawn;
+
+			// 敵を生成
+			ACharacter* Minion =
+				GetWorld()->SpawnActor<ACharacter>(
+					Group.MinionClass,
+					SpawnTransform,
+					SpawnParams);
+
+			if (!IsValid(Minion))
+				continue;
+
+			// 生成した敵を登録
+			OutMinions.Add(Minion);
+
+			// 金太郎スキルを反映
+			ApplyKintaroSkillToMinion(Minion);
+		}
+	}
+}
 
 // =====================================
-// Phase2 Minion Spawn
+// Phase2の敵生成
 // =====================================
 
 void AphaseManager::SpawnPhase2Minions()
 {
-	Phase2Minions.Empty();
-
 	bHasPhase2Minions = false;
 
-	// 登録された敵グループを順番にスポーン
-	for (const FPhaseMinionSpawnData& Group : Phase2MinionGroups)
-	{
-		if (!Group.MinionClass)
-		{
-			continue;
-		}
+	SpawnMinionGroups(
+		Phase2MinionGroups,
+		Phase2Minions);
 
-		for (int32 i = 0; i < Group.SpawnCount; i++)
-		{
-			if (!Group.SpawnTransforms.IsValidIndex(i))
-			{
-				UE_LOG(
-					LogTemp,
-					Warning,
-					TEXT("[Phase2] SpawnTransform is missing. Group=%s Index=%d"),
-					*Group.MinionClass->GetName(),
-					i
-				);
-
-				continue;
-			}
-
-			// Manager基準のローカル座標をワールド座標に変換
-			FTransform SpawnTransform =
-				Group.SpawnTransforms[i] * GetActorTransform();
-
-			FActorSpawnParameters SpawnParams;
-
-			SpawnParams.SpawnCollisionHandlingOverride =
-				ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
-
-			ACharacter* Minion =
-				GetWorld()->SpawnActor<ACharacter>(
-					Group.MinionClass,
-					SpawnTransform,
-					SpawnParams
-				);
-
-			if (IsValid(Minion))
-			{
-				Phase2Minions.Add(Minion);
-
-				// 金太郎スキル状態を反映
-				ApplyKintaroSkillToMinion(Minion);
-
-				UE_LOG(
-					LogTemp,
-					Warning,
-					TEXT("[Phase2] Spawned: %s"),
-					*Minion->GetName()
-				);
-			}
-		}
-	}
-
-	if (Phase2Minions.Num() > 0)
-	{
-		bHasPhase2Minions = true;
-	}
-
-	UE_LOG(
-		LogTemp,
-		Warning,
-		TEXT("[Phase2] Total Spawned: %d"),
-		Phase2Minions.Num()
-	);
+	bHasPhase2Minions =
+		!Phase2Minions.IsEmpty();
 }
 
-
 // =====================================
-// Phase3 Minion Spawn
+// Phase3の敵生成
 // =====================================
 
 void AphaseManager::SpawnPhase3Minions()
 {
-	Phase3Minions.Empty();
-
 	bHasPhase3Minions = false;
 
-	// 登録された敵グループを順番にスポーン
-	for (const FPhaseMinionSpawnData& Group : Phase3MinionGroups)
-	{
-		if (!Group.MinionClass)
-		{
-			continue;
-		}
+	SpawnMinionGroups(
+		Phase3MinionGroups,
+		Phase3Minions);
 
-		for (int32 i = 0; i < Group.SpawnCount; i++)
-		{
-			if (!Group.SpawnTransforms.IsValidIndex(i))
-			{
-				UE_LOG(
-					LogTemp,
-					Warning,
-					TEXT("[Phase3] SpawnTransform is missing. Group=%s Index=%d"),
-					*Group.MinionClass->GetName(),
-					i
-				);
-
-				continue;
-			}
-
-			// Manager基準のローカル座標をワールド座標に変換
-			FTransform SpawnTransform =
-				Group.SpawnTransforms[i] * GetActorTransform();
-
-			FActorSpawnParameters SpawnParams;
-
-			SpawnParams.SpawnCollisionHandlingOverride =
-				ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
-
-			ACharacter* Minion =
-				GetWorld()->SpawnActor<ACharacter>(
-					Group.MinionClass,
-					SpawnTransform,
-					SpawnParams
-				);
-
-			if (IsValid(Minion))
-			{
-				Phase3Minions.Add(Minion);
-
-				// 金太郎スキル状態を反映
-				ApplyKintaroSkillToMinion(Minion);
-
-				UE_LOG(
-					LogTemp,
-					Warning,
-					TEXT("[Phase3] Spawned: %s"),
-					*Minion->GetName()
-				);
-			}
-		}
-	}
-
-	if (Phase3Minions.Num() > 0)
-	{
-		bHasPhase3Minions = true;
-	}
-
-	UE_LOG(
-		LogTemp,
-		Warning,
-		TEXT("[Phase3] Total Spawned: %d"),
-		Phase3Minions.Num()
-	);
+	bHasPhase3Minions =
+		!Phase3Minions.IsEmpty();
 }
 
-
 // =====================================
-// Boss Spawn
+// ボス生成
 // =====================================
 
 void AphaseManager::SpawnBossPhase1()
 {
 	bBossSpawnSucceeded = false;
 
-	if (!BossClass)
-	{
+	if (!BossClass || !GetWorld())
 		return;
-	}
 
-	// Manager基準のローカル座標を変換
-	FTransform SpawnTransform =
-		BossSpawnTransform * GetActorTransform();
+	// ワールド座標に変換
+	const FTransform SpawnTransform =
+		BossSpawnTransform *
+		GetActorTransform();
 
 	FActorSpawnParameters SpawnParams;
 
 	SpawnParams.SpawnCollisionHandlingOverride =
-		ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+		ESpawnActorCollisionHandlingMethod::
+		AdjustIfPossibleButAlwaysSpawn;
 
+	// ボスを生成
 	BossActor = GetWorld()->SpawnActor<AActor>(
 		BossClass,
 		SpawnTransform,
-		SpawnParams
-	);
+		SpawnParams);
 
 	if (!IsValid(BossActor))
-	{
 		return;
-	}
 
 	bBossSpawnSucceeded = true;
-
-	APawn* BossPawn = Cast<APawn>(BossActor);
-
-	if (!BossPawn)
-	{
-		return;
-	}
-
-	AController* Controller = BossPawn->GetController();
 }
 
+// =====================================
+// 敵の全滅判定
+// =====================================
+
+bool AphaseManager::AreAllMinionsDead(
+	const TArray<ACharacter*>& Minions) const
+{
+	// 敵が登録されていなければ進めない
+	if (Minions.IsEmpty())
+		return false;
+
+	for (ACharacter* Minion : Minions)
+	{
+		// 生存している敵がいる
+		if (!IsManagedEnemyDead(Minion))
+			return false;
+	}
+
+	return true;
+}
 
 // =====================================
-// Phase1 Clear
+// Phase1クリア判定
 // =====================================
 
 void AphaseManager::CheckPhase1Clear()
 {
 	if (bIsRespawning)
-	{
 		return;
-	}
 
-	// 敵が登録されていなければ進まない
 	if (!bHasPhase1Minions)
-	{
 		return;
-	}
 
-	for (ACharacter* Minion : Phase1Minions)
-	{
-		if (!IsValid(Minion))
-		{
-			continue;
-		}
+	if (!AreAllMinionsDead(Phase1Minions))
+		return;
 
-		if (!IsManagedEnemyDead(Minion))
-		{
-			return;
-		}
-	}
+	// 最終フェーズなら戦闘終了
+	if (TryFinishBattle(EBossPhase::Phase1))
+		return;
 
+	// 次のフェーズへ
 	StartPhase2();
 }
 
+// =====================================
+// Phase2クリア判定
+// =====================================
+
+void AphaseManager::CheckPhase2Clear()
+{
+	if (bIsRespawning)
+		return;
+
+	if (!bHasPhase2Minions)
+		return;
+
+	if (!AreAllMinionsDead(Phase2Minions))
+		return;
+
+	// 最終フェーズなら戦闘終了
+	if (TryFinishBattle(EBossPhase::Phase2))
+		return;
+
+	StartPhase3();
+}
+
+// =====================================
+// Phase3クリア判定
+// =====================================
+
+void AphaseManager::CheckPhase3Clear()
+{
+	if (bIsRespawning)
+		return;
+
+	if (!bHasPhase3Minions)
+		return;
+
+	if (!AreAllMinionsDead(Phase3Minions))
+		return;
+
+	// 最終フェーズなら戦闘終了
+	if (TryFinishBattle(EBossPhase::Phase3))
+		return;
+
+	StartBossPhase1();
+}
+
+// =====================================
+// ボスクリア判定
+// =====================================
+
+void AphaseManager::CheckBossPhase1Clear()
+{
+	if (bIsRespawning)
+		return;
+
+	// スポーン失敗時は進めない
+	if (!bBossSpawnSucceeded)
+		return;
+
+	// ボスが存在している場合
+	if (IsValid(BossActor))
+		return;
+
+	bBossSpawnSucceeded = false;
+
+	// ボス撃破SE
+	if (BossDefeatSE)
+	{
+		UGameplayStatics::PlaySound2D(
+			this, BossDefeatSE);
+	}
+
+	// 最終フェーズなら戦闘終了
+	if (TryFinishBattle(EBossPhase::BossPhase1))
+		return;
+
+	// 従来のボスフェーズ移行
+	CurrentPhase = EBossPhase::BossPhase2;
+}
 
 // =====================================
 // Phase1 → Phase2
@@ -471,49 +854,16 @@ void AphaseManager::CheckPhase1Clear()
 
 void AphaseManager::StartPhase2()
 {
-	if (CurrentPhase != EBossPhase::Phase1)
-	{
+	if (!IsInBattle())
 		return;
-	}
+
+	if (CurrentPhase != EBossPhase::Phase1)
+		return;
 
 	CurrentPhase = EBossPhase::Phase2;
 
 	SpawnPhase2Minions();
 }
-
-
-// =====================================
-// Phase2 Clear
-// =====================================
-
-void AphaseManager::CheckPhase2Clear()
-{
-	if (bIsRespawning)
-	{
-		return;
-	}
-
-	if (!bHasPhase2Minions)
-	{
-		return;
-	}
-
-	for (ACharacter* Minion : Phase2Minions)
-	{
-		if (!IsValid(Minion))
-		{
-			continue;
-		}
-
-		if (!IsManagedEnemyDead(Minion))
-		{
-			return;
-		}
-	}
-
-	StartPhase3();
-}
-
 
 // =====================================
 // Phase2 → Phase3
@@ -521,49 +871,16 @@ void AphaseManager::CheckPhase2Clear()
 
 void AphaseManager::StartPhase3()
 {
-	if (CurrentPhase != EBossPhase::Phase2)
-	{
+	if (!IsInBattle())
 		return;
-	}
+
+	if (CurrentPhase != EBossPhase::Phase2)
+		return;
 
 	CurrentPhase = EBossPhase::Phase3;
 
 	SpawnPhase3Minions();
 }
-
-
-// =====================================
-// Phase3 Clear
-// =====================================
-
-void AphaseManager::CheckPhase3Clear()
-{
-	if (bIsRespawning)
-	{
-		return;
-	}
-
-	if (!bHasPhase3Minions)
-	{
-		return;
-	}
-
-	for (ACharacter* Minion : Phase3Minions)
-	{
-		if (!IsValid(Minion))
-		{
-			continue;
-		}
-
-		if (!IsManagedEnemyDead(Minion))
-		{
-			return;
-		}
-	}
-
-	StartBossPhase1();
-}
-
 
 // =====================================
 // Phase3 → BossPhase1
@@ -571,10 +888,11 @@ void AphaseManager::CheckPhase3Clear()
 
 void AphaseManager::StartBossPhase1()
 {
-	if (CurrentPhase != EBossPhase::Phase3)
-	{
+	if (!IsInBattle())
 		return;
-	}
+
+	if (CurrentPhase != EBossPhase::Phase3)
+		return;
 
 	CurrentPhase = EBossPhase::BossPhase1;
 
@@ -586,50 +904,16 @@ void AphaseManager::StartBossPhase1()
 	}
 }
 
-
 // =====================================
-// Boss Phase1 Clear
-// =====================================
-
-void AphaseManager::CheckBossPhase1Clear()
-{
-	if (bIsRespawning)
-	{
-		return;
-	}
-
-	// Spawn失敗時は進めない
-	if (!bBossSpawnSucceeded)
-	{
-		return;
-	}
-
-	// Bossが存在しているなら戦闘継続
-	if (IsValid(BossActor))
-	{
-		return;
-	}
-
-	// BossがDestroyされた
-	CurrentPhase = EBossPhase::BossPhase2;
-
-	bBossSpawnSucceeded = false;
-
-	if (BossDefeatSE)
-	{
-		UGameplayStatics::PlaySound2D(this, BossDefeatSE);
-	}
-}
-
-
-// =====================================
-// 現在のフェーズのMinionをリスポーン
+// 現在のフェーズの敵をリスポーン
 // =====================================
 
 void AphaseManager::RespawnCurrentPhaseMinions()
 {
-	// Phase1
+	if (!IsInBattle())
+		return;
 
+	// Phase1
 	if (CurrentPhase == EBossPhase::Phase1)
 	{
 		for (ACharacter* Minion : Phase1Minions)
@@ -647,9 +931,7 @@ void AphaseManager::RespawnCurrentPhaseMinions()
 		return;
 	}
 
-
 	// Phase2
-
 	if (CurrentPhase == EBossPhase::Phase2)
 	{
 		for (ACharacter* Minion : Phase2Minions)
@@ -667,9 +949,7 @@ void AphaseManager::RespawnCurrentPhaseMinions()
 		return;
 	}
 
-
 	// Phase3
-
 	if (CurrentPhase == EBossPhase::Phase3)
 	{
 		for (ACharacter* Minion : Phase3Minions)
@@ -687,9 +967,7 @@ void AphaseManager::RespawnCurrentPhaseMinions()
 		return;
 	}
 
-
-	// BossPhase1
-
+	// ボス
 	if (CurrentPhase == EBossPhase::BossPhase1)
 	{
 		if (IsValid(BossActor))
@@ -702,14 +980,11 @@ void AphaseManager::RespawnCurrentPhaseMinions()
 		bBossSpawnSucceeded = false;
 
 		SpawnBossPhase1();
-
-		return;
 	}
 }
 
-
 // =====================================
-// リスポーン位置
+// リスポーン位置取得
 // =====================================
 
 FTransform AphaseManager::GetRespawnTransform() const
@@ -720,21 +995,17 @@ FTransform AphaseManager::GetRespawnTransform() const
 
 		return Phase1RespawnTransform;
 
-
 	case EBossPhase::Phase2:
 
 		return Phase2RespawnTransform;
-
 
 	case EBossPhase::Phase3:
 
 		return Phase3RespawnTransform;
 
-
 	case EBossPhase::BossPhase1:
 
 		return BossPhase1RespawnTransform;
-
 
 	default:
 
@@ -742,16 +1013,14 @@ FTransform AphaseManager::GetRespawnTransform() const
 	}
 }
 
-
 // =====================================
-// リスポーン中フラグ
+// リスポーン中フラグ設定
 // =====================================
 
 void AphaseManager::SetRespawning(bool bRespawning)
 {
 	bIsRespawning = bRespawning;
 }
-
 
 // =====================================
 // BGM再生
@@ -760,13 +1029,11 @@ void AphaseManager::SetRespawning(bool bRespawning)
 void AphaseManager::PlayPhaseBGM(USoundBase* Sound)
 {
 	if (!Sound)
-	{
 		return;
-	}
 
-	UGameplayStatics::PlaySound2D(this, Sound);
+	UGameplayStatics::PlaySound2D(
+		this, Sound);
 }
-
 
 // =====================================
 // 金太郎スキル状態の設定
@@ -776,109 +1043,91 @@ void AphaseManager::SetKintaroSkillActive(bool bActive)
 {
 	bKintaroSkillActive = bActive;
 
-	// プレイヤーの目印タグを確実に付け外しする
-	if (APawn* PlayerPawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0))
+	// プレイヤーのタグを設定
+	if (APawn* PlayerPawn =
+		UGameplayStatics::GetPlayerPawn(
+			GetWorld(), 0))
 	{
 		if (bActive)
 		{
-			PlayerPawn->Tags.AddUnique(FName("KintaroActive"));
+			PlayerPawn->Tags.AddUnique(
+				FName("KintaroActive"));
 		}
 		else
 		{
-			PlayerPawn->Tags.Remove(FName("KintaroActive"));
+			PlayerPawn->Tags.Remove(
+				FName("KintaroActive"));
 		}
 	}
 
-	// 現在いるすべての通常Minion系の敵に状態を即座に反映
+	// 現在存在する通常Minionを取得
 	TArray<AActor*> MinionActors;
 
 	UGameplayStatics::GetAllActorsOfClass(
 		GetWorld(),
 		AMinionsCharacter::StaticClass(),
-		MinionActors
-	);
+		MinionActors);
 
 	for (AActor* Actor : MinionActors)
 	{
-		if (AMinionsCharacter* Minion = Cast<AMinionsCharacter>(Actor))
+		if (AMinionsCharacter* Minion =
+			Cast<AMinionsCharacter>(Actor))
 		{
 			ApplyKintaroSkillToMinion(Minion);
 		}
 	}
 
-	// 既存のタイマーをクリア
-	GetWorld()->GetTimerManager().ClearTimer(KintaroSkillTimerHandle);
+	// 既存タイマー解除
+	GetWorldTimerManager().ClearTimer(
+		KintaroSkillTimerHandle);
 
-	// 有効になった場合は15秒後に自動解除するタイマーをセット
+	// 有効化した場合
 	if (bActive)
 	{
-		GetWorld()->GetTimerManager().SetTimer(
+		GetWorldTimerManager().SetTimer(
 			KintaroSkillTimerHandle,
 			this,
 			&AphaseManager::EndKintaroSkill,
 			15.0f,
-			false
-		);
+			false);
 	}
-
-	UE_LOG(
-		LogTemp,
-		Warning,
-		TEXT("PhaseManager KintaroSkill = %d"),
-		bKintaroSkillActive
-	);
 }
 
-
 // =====================================
-// 15秒後に自動で呼ばれる解除関数
+// 金太郎スキル終了
 // =====================================
 
 void AphaseManager::EndKintaroSkill()
 {
-	UE_LOG(
-		LogTemp,
-		Warning,
-		TEXT("Kintaro 15 sec End (by PhaseManager)")
-	);
-
 	SetKintaroSkillActive(false);
 }
 
-
 // =====================================
-// 敵に金太郎スキル状態を反映
+// 敵に金太郎スキルを反映
 // =====================================
 
-void AphaseManager::ApplyKintaroSkillToMinion(ACharacter* Character)
+void AphaseManager::ApplyKintaroSkillToMinion(
+	ACharacter* Character)
 {
 	if (!IsValid(Character))
-	{
 		return;
-	}
 
-	// 通常Minion系だけ対象
-	AMinionsCharacter* Minion = Cast<AMinionsCharacter>(Character);
+	AMinionsCharacter* Minion =
+		Cast<AMinionsCharacter>(Character);
 
 	if (!IsValid(Minion))
-	{
 		return;
-	}
 
-	Minion->SetKintaroSkillActive(bKintaroSkillActive);
+	Minion->SetKintaroSkillActive(
+		bKintaroSkillActive);
 
-	// 金太郎専用敵だけ対象
+	// 金太郎専用敵
 	if (Minion->bKintaroOnlyEnemy)
 	{
-		Minion->SetCanTakeDamage(bKintaroSkillActive);
-		Minion->SetCanSpawnOrb(bKintaroSkillActive);
-	}
+		Minion->SetCanTakeDamage(
+			bKintaroSkillActive);
 
-	UE_LOG(
-		LogTemp,
-		Warning,
-		TEXT("[KINTARO] Apply to %s | Active=%d"),
-		*Minion->GetName(),
-		bKintaroSkillActive
-	);
+		Minion->SetCanSpawnOrb(
+			bKintaroSkillActive);
+	}
 }

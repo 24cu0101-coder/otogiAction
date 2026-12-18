@@ -19,6 +19,18 @@ void UBossComboAttackComponent::TickComponent(float DeltaTime, ELevelTick TickTy
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 
+	if (m_sideStep)
+	{
+		// サイドstepの処理
+		UpdateSideStep(DeltaTime);
+	}
+
+	if (m_Charge)
+	{
+		// 突進の処理
+		UpdateCharge(DeltaTime);
+	}
+
 	if (!bIsJumping || !CachedOwnerCharacter)
 	{
 		return;
@@ -40,6 +52,8 @@ void UBossComboAttackComponent::TickComponent(float DeltaTime, ELevelTick TickTy
 	{
 		EndJumpMovement();
 	}
+
+	
 }
 
 void UBossComboAttackComponent::BeginPlay()
@@ -141,6 +155,81 @@ void UBossComboAttackComponent::UpdateBossDirection()
 
 }
 
+// サイドステップ開始
+void UBossComboAttackComponent::BeginSideStep()
+{
+	if (!m_blackboardComp) return;
+	m_bossCharacter = Cast<ABossCharacter>(GetOwner());
+	
+	if (!m_bossCharacter)return;
+
+	// サイドステップ開始の処理
+	m_sideStep = true;
+
+	// Tickの処理開始
+	SetComponentTickEnabled(true);
+
+}
+
+// サイドステップ終了
+void UBossComboAttackComponent::EndSideStep()
+{
+	m_sideStep = false;
+	SetComponentTickEnabled(true);
+}
+
+void UBossComboAttackComponent::BeginCharge()
+{
+	if (!m_blackboardComp) return;
+	m_bossCharacter = Cast<ABossCharacter>(GetOwner());
+
+	if (!m_bossCharacter)return;
+
+	// サイドステップ開始の処理
+	m_Charge = true;
+
+	// Tickの処理開始
+	SetComponentTickEnabled(true);
+}
+
+void UBossComboAttackComponent::EndCharge()
+{
+	m_Charge = false;
+	SetComponentTickEnabled(true);
+}
+
+// サイドステップの処理
+void UBossComboAttackComponent::UpdateSideStep(float DeltaTime)
+{
+	if (!m_bossCharacter)return;
+
+	FVector RightDir = m_bossCharacter->GetActorRightVector() * -1.0f;
+
+	FVector Move = RightDir * SideStepSpeed * DeltaTime;
+
+	m_bossCharacter->AddActorWorldOffset(Move, true);
+
+
+}
+
+// 突進の処理
+void UBossComboAttackComponent::UpdateCharge(float DeltaTime)
+{
+	if (!m_bossCharacter)return;
+
+	// ボスの正面のベクトル
+	FVector ForwardDir = m_bossCharacter->GetActorForwardVector() * +1.0f;
+
+	FVector RightDir = m_bossCharacter->GetActorRightVector()*+0.3f;
+
+	FVector s = ForwardDir + RightDir;
+
+	FVector Move = s * ChargeSpeed * DeltaTime;
+
+	m_bossCharacter->AddActorWorldOffset(Move, true);
+
+}
+
 //飛びつき開始処理
 void UBossComboAttackComponent::BeginJumpMovement(AActor* TargetActor, float Duration, float ArcHeight)
 {
@@ -207,6 +296,7 @@ void UBossComboAttackComponent::EndJumpMovement()
 		}
 	}
 }
+
 
 //攻撃終了関数
 void UBossComboAttackComponent::EndAttack_Implementation()

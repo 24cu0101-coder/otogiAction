@@ -11,9 +11,7 @@ void UOrbSpawnComponent::BeginPlay()
     Super::BeginPlay();
 }
 
-
-
-void UOrbSpawnComponent::SpawnOrbs( AActor* OwnerEnemy, float Damage,int32 OrbMultiplier)
+void UOrbSpawnComponent::SpawnOrbs(AActor* OwnerEnemy,float Damage,int32 OrbMultiplier)
 {
     if (!OrbClass || !OwnerEnemy)
     {
@@ -28,29 +26,35 @@ void UOrbSpawnComponent::SpawnOrbs( AActor* OwnerEnemy, float Damage,int32 OrbMu
     {
         float OrbDamage = FMath::Min(10.f, RemainingDamage);
 
-        //倍率分のOrbを生成
-        for (int32 i = 0;
-            i < OrbMultiplier && CurrentOrbCount < MaxOrbSpawn;
-            i++)
+        // 倍率分のOrbを生成
+        for (int32 i = 0;i < OrbMultiplier && CurrentOrbCount < MaxOrbSpawn; i++)
         {
-            //Orbごとに出現位置をランダム決定
+            // 飛び出し先をランダムに決める
             float MinRadius = 100.f;
             float MaxRadius = 600.f;
 
             float Angle = FMath::RandRange(0.f, 360.f);
             float Radius = FMath::RandRange(MinRadius, MaxRadius);
 
-            FVector RandomOffset(FMath::Cos(FMath::DegreesToRadians(Angle)) * Radius, FMath::Sin(FMath::DegreesToRadians(Angle)) * Radius,FMath::RandRange(50.f, 350.f) );
+            FVector RandomOffset( FMath::Cos(FMath::DegreesToRadians(Angle)) * Radius,FMath::Sin(FMath::DegreesToRadians(Angle)) * Radius,FMath::RandRange(50.f, 350.f) );
 
-            FVector SpawnLocation =OwnerEnemy->GetActorLocation() + RandomOffset;
+            FVector TargetLocation =
+                OwnerEnemy->GetActorLocation() + RandomOffset;
 
-            AOrbActor* SpawnedOrb =GetWorld()->SpawnActor<AOrbActor>(OrbClass,SpawnLocation, FRotator::ZeroRotator );
+            //敵の体内に生成
+            FVector SpawnLocation = OwnerEnemy->GetActorLocation();
+
+            AOrbActor* SpawnedOrb =
+                GetWorld()->SpawnActor<AOrbActor>(OrbClass,SpawnLocation,FRotator::ZeroRotator );
 
             if (SpawnedOrb)
             {
                 SpawnedOrb->SetOwnerEnemy(OwnerEnemy);
                 SpawnedOrb->SetOrbDamage(OrbDamage);
                 SpawnedOrb->SetSpawnComponent(this);
+
+                //目標位置まで飛び出す
+                SpawnedOrb->SetEmergenceTarget(TargetLocation);
 
                 CurrentOrbCount++;
             }
@@ -59,7 +63,6 @@ void UOrbSpawnComponent::SpawnOrbs( AActor* OwnerEnemy, float Damage,int32 OrbMu
         RemainingDamage -= OrbDamage;
     }
 }
-
 void UOrbSpawnComponent::ReturnOrb()
 {
     CurrentOrbCount = FMath::Max(0, CurrentOrbCount - 1);
