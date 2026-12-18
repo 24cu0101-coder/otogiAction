@@ -6,6 +6,8 @@
 
 class AHeavyRockActor;
 class UStaticMeshComponent;
+class UDecalComponent;
+class UMaterialInterface;
 
 UCLASS()
 class OTOGIACTION_API AHeavyMinion : public AMinionsCharacter
@@ -51,6 +53,33 @@ public:
 
     // 強攻撃でプレイヤーに命中したか
     bool TryRegisterStrongAttackHit();
+
+    // 岩の出現位置に攻撃予兆を表示
+    UFUNCTION(BlueprintCallable, Category = "HeavyMinion|Warning")
+    void ShowHeavyRockWarnings();
+
+    // 攻撃予兆をすべて削除
+    UFUNCTION(BlueprintCallable, Category = "HeavyMinion|Warning")
+    void ClearHeavyRockWarnings();
+
+    // 予兆に使用するマテリアル
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HeavyMinion|Warning")
+    TObjectPtr<UMaterialInterface> HeavyRockWarningMaterial;
+
+    // 予兆の大きさ
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HeavyMinion|Warning")
+    FVector HeavyRockWarningDecalSize = FVector(100.0f, 180.0f, 180.0f);
+
+    // 地面からの高さ調整
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HeavyMinion|Warning")
+    float HeavyRockWarningGroundOffset = 5.0f;
+
+    // 表示中の予兆
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<UDecalComponent>> HeavyRockWarningDecals;
+
+    // 攻撃予兆を消すためのタイマー
+    FTimerHandle HeavyRockWarningTimerHandle;
 
 private:
     bool bStrongAttackHitPlayer = false;
