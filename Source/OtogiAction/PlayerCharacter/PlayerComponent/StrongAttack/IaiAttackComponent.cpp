@@ -69,8 +69,6 @@ void UIaiAttackComponent::ExecuteIaiAttackAbility()
 void UIaiAttackComponent::ExecuteIaiAttackAbility2()
 {
 
-	//UE_LOG(LogTemp, Warning, TEXT("【IaiAttackComponent】eeeee"));
-
 	if (!IaiAttackASC || !IaiAttackAbility)
 	{
 
@@ -83,7 +81,6 @@ void UIaiAttackComponent::ExecuteIaiAttackAbility2()
 
 	if (!Spec)
 	{
-		//UE_LOG(LogTemp, Warning, TEXT("【IaiAttackComponent】uuuuuu"));
 		return;
 	}
 
@@ -98,14 +95,12 @@ void UIaiAttackComponent::ExecuteIaiAttackAbility2()
 			// 記録した世界の時間からどれだけチャージしたのか数える
 			if (GetWorld())
 			{
-				//UE_LOG(LogTemp, Warning, TEXT("【IaiAttackComponent】dfasfsafsfds"));
-
 
 				float ChargeDuration = GetWorld()->GetTimeSeconds() - m_chargeStartTime;
 
-				if (ChargeDuration >= 2.5f)
+				if (ChargeDuration >= 1)
 				{
-					ChargeDuration = 2.5f;
+					ChargeDuration = 1.f;
 				}
 
 				ChargeDamage(ChargeDuration);
@@ -114,12 +109,6 @@ void UIaiAttackComponent::ExecuteIaiAttackAbility2()
 			FGameplayTag SecontInputTag = FGameplayTag::RequestGameplayTag(FName("Iai.SecondInput"));
 			FGameplayEventData EventData;
 			IaiAttackASC->HandleGameplayEvent(SecontInputTag, &EventData);
-		}
-
-		else
-		{
-			//UE_LOG(LogTemp, Warning, TEXT("【IaiAttackComponent】fffff"));
-
 		}
 		return;
 	}
@@ -172,26 +161,30 @@ void UIaiAttackComponent::AbilityEnd(const FAbilityEndedData& AbilityEndedData)
 // damageの計算
 void UIaiAttackComponent::ChargeDamage(float chargeduration)
 {
-	if (chargeduration >= 2.4)
-	{
-		//UE_LOG(LogTemp, Warning, TEXT("【IaiAttackComponent】3"));
 
-		m_chargeDamage = 10;
-	}
 
-	else if (chargeduration >= 1.5)
-	{
-		//UE_LOG(LogTemp, Warning, TEXT("【IaiAttackComponent】2"));
+	m_chargeDamage = m_chargeDamage + 1;
 
-		m_chargeDamage = 5;
-	}
+	//if (chargeduration >= 2.4)
+	//{
+	//	//UE_LOG(LogTemp, Warning, TEXT("【IaiAttackComponent】3"));
 
-	else 
-	{
-		//UE_LOG(LogTemp, Warning, TEXT("【IaiAttackComponent】1"));
+	//	m_chargeDamage = 10;
+	//}
 
-		m_chargeDamage = 1;
-	}
+	//else if (chargeduration >= 1.5)
+	//{
+	//	//UE_LOG(LogTemp, Warning, TEXT("【IaiAttackComponent】2"));
+
+	//	m_chargeDamage = 5;
+	//}
+
+	//else 
+	//{
+	//	//UE_LOG(LogTemp, Warning, TEXT("【IaiAttackComponent】1"));
+
+	//	m_chargeDamage = 1;
+	//}
 
 
 

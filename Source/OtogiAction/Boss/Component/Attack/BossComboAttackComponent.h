@@ -32,7 +32,7 @@ public:
 	void BossDirection() ;
 
 	UFUNCTION(BlueprintCallable, Category = "BossAttack")
-	void BeginBossDirection();
+	void BeginBossDirection(float Duration);
 
 	UFUNCTION(BlueprintCallable, Category = "BossAttack")
 	void EndBossDirection();
@@ -94,13 +94,15 @@ protected:
 private:
 
 	// 毎フレーム処理する回転むてんまる
-	void UpdateBossDirection();
+	void UpdateBossDirection(float DeltaTime );
 
 	// サイドステップの処理
 	void UpdateSideStep(float DeltaTime);
 
 	// 突進の処理
 	void UpdateCharge(float DeltaTime);
+
+
 
 	// 回転のフラグ
 	bool m_rotation = false;
@@ -115,6 +117,21 @@ private:
 
 	// 突進のフラグ
 	bool m_Charge = false;
+
+
+	// ノーティファイの長さ
+	float RotateDuration = 0.0f;
+
+	// ノーティファイの経過時間
+	float RotateElapsedTime = 0.0f;
+
+
+
+	// 回転の開始角度
+	FRotator StartRotation = FRotator::ZeroRotator;
+	// 目標角度
+	FRotator TargetRotation = FRotator::ZeroRotator;
+
 
 
 	FVector StartLocation = FVector::ZeroVector;

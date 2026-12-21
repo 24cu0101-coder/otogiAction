@@ -19,6 +19,12 @@ void UBossComboAttackComponent::TickComponent(float DeltaTime, ELevelTick TickTy
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 
+	if (m_rotation)
+	{
+		UpdateBossDirection(DeltaTime);
+	}
+
+
 	if (m_sideStep)
 	{
 		// サイドstepの処理
@@ -101,59 +107,41 @@ void UBossComboAttackComponent::StartAttack_Implementation()
 // ボスがプレイヤーを向く関数
 void UBossComboAttackComponent::BossDirection()
 {
-	if (!m_blackboardComp)
-	{
-		UE_LOG(LogTemp, Warning, TEXT("【UBossComboAttackComponent.cpp】:No_BlackboardComp"));
-
-		return;
-	}
-
-	// ブラックボードのtargetを取得
-	UObject* TargetOb = m_blackboardComp->GetValueAsObject(FName("TargetActor"));
-	AActor* Target = Cast<AActor>(TargetOb);
-
-	//UE_LOG(LogTemp, Warning, TEXT("【UBossComboAttackComponent.cpp】:DodgeLocationStart"));
-
-	// targetいないなら何もしない
-	if (!Target)
-	{
-		UE_LOG(LogTemp, Warning, TEXT("【UBossComboAttackComponent.cpp】:No_Target"));
-
-		return;
-	}
-
-	// ボスの向きをプレイヤーに向ける
-	FVector BossDerection = (Target->GetActorLocation() - m_bossCharacter->GetActorLocation());
-	BossDerection.Z = 0.0f;
-	BossDerection.Normalize();
-
-	FRotator rotate = BossDerection.Rotation();
-	m_bossCharacter->SetActorRotation(rotate, ETeleportType::TeleportPhysics);
-
+	
 }
 
-void UBossComboAttackComponent::BeginBossDirection()
+// ボス回転開始
+void UBossComboAttackComponent::BeginBossDirection(float Duration)
 {
-	if (!m_blackboardComp)return;
+	// ボスキャラクタ取得
+	if (!m_bossCharacter)
+	{
+		m_bossCharacter = Cast<ABossCharacter>(GetOwner());
+	}
 
 
+	// 開始角度保存
+	StartRotation = m_bossCharacter->GetActorRotation();
 
+	 
+	RotateDuration = Duration;
+	RotateElapsedTime = 0.0f;
+	 
+	// 回転フラグon
+	m_rotation = true;
 
-
-
-
-
+	SetComponentTickEnabled(true);
 }
 
+// ボス回転終了
 void UBossComboAttackComponent::EndBossDirection()
 {
+	m_rotation = false;
+	
+	SetComponentTickEnabled(true);
 
 }
 
-void UBossComboAttackComponent::UpdateBossDirection()
-{
-
-}
 
 // サイドステップ開始
 void UBossComboAttackComponent::BeginSideStep()
@@ -178,6 +166,7 @@ void UBossComboAttackComponent::EndSideStep()
 	SetComponentTickEnabled(true);
 }
 
+// 突進の開始
 void UBossComboAttackComponent::BeginCharge()
 {
 	if (!m_blackboardComp) return;
@@ -198,6 +187,69 @@ void UBossComboAttackComponent::EndCharge()
 	SetComponentTickEnabled(true);
 }
 
+// ボスがプレイヤー方向を向く処理()
+void UBossComboAttackComponent::UpdateBossDirection(float DeltaTime)
+{
+	if (!m_bossCharacter)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("【UBossComboAttackComponent.cpp】UpdateBossDirection :No m_bossCharacter"));
+
+		return;
+	}
+
+	// ブラックボード取得
+	if (AAIController* AICon = Cast<AAIController>(m_bossCharacter->GetController()))
+	{
+		m_blackboardComp = AICon->GetBlackboardComponent();
+	}
+
+
+	if (!m_blackboardComp)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("【UBossComboAttackComponent.cpp】BeginBossDirection :No m_blackboardComp"));
+
+
+		return;
+	}
+
+
+
+	// ブラックボードのtargetを取得
+	UObject* TargetOb = m_blackboardComp->GetValueAsObject(FName("TargetActor"));
+	AActor* Target = Cast<AActor>(TargetOb);
+
+
+	if (!Target)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("【UBossComboAttackComponent.cpp】BeginBossDirection :No Target"));
+
+		return;
+	}
+
+	// ターゲットへの水平ベクトル算出
+	FVector BossDerection = (Target->GetActorLocation() - m_bossCharacter->GetActorLocation());
+	BossDerection.Z = 0.0f;
+	BossDerection.Normalize();
+
+	// 目標角度保存
+	TargetRotation = BossDerection.Rotation();
+
+
+
+	RotateElapsedTime += DeltaTime;
+
+
+
+	// 回転の割合算出
+	float Alpha = FMath::Clamp(RotateElapsedTime / RotateDuration, 0.0f, 1.0f);
+
+	// 割合から角度を決める
+	FRotator NewRot = FMath::Lerp(StartRotation, TargetRotation, Alpha);
+	m_bossCharacter->SetActorRotation(NewRot);
+
+}
+
+
 // サイドステップの処理
 void UBossComboAttackComponent::UpdateSideStep(float DeltaTime)
 {
@@ -207,6 +259,7 @@ void UBossComboAttackComponent::UpdateSideStep(float DeltaTime)
 
 	FVector Move = RightDir * SideStepSpeed * DeltaTime;
 
+	// プレイヤーの位置更新
 	m_bossCharacter->AddActorWorldOffset(Move, true);
 
 
