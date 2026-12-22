@@ -165,6 +165,85 @@ void AHeavyMinion::SpawnHeavyRocks()
 
 }
 
+// 十字状に岩を順番に生成する通常攻撃
+void AHeavyMinion::SpawnCrossHeavyRocks()
+{
+    if (!HeavyRockClass || !GetWorld())
+    {
+        return;
+    }
+
+    // 攻撃方向を取得
+    FVector Forward = GetActorForwardVector();
+    FVector Right = GetActorRightVector();
+
+    TArray<FVector> Directions =
+    {
+        Forward,
+        -Forward,
+        Right,
+        -Right
+    };
+
+    TWeakObjectPtr<AHeavyMinion> WeakThis(this);
+
+    // 中心に近い岩から順番に生成
+    for (int32 i = 0; i < 5; i++)
+    {
+        float Delay = i * CrossRockSpawnInterval;
+
+        FTimerHandle TimerHandle;
+
+        GetWorld()->GetTimerManager().SetTimer(
+            TimerHandle,
+            [WeakThis, Directions, i]()
+            {
+                if (!WeakThis.IsValid())
+                {
+                    return;
+                }
+
+                AHeavyMinion* Minion = WeakThis.Get();
+
+                if (!Minion->HeavyRockClass)
+                {
+                    return;
+                }
+
+                // 4方向に同時に岩を生成
+                for (const FVector& Direction : Directions)
+                {
+                    float Distance = 300.0f + (i * 220.0f);
+
+                    FVector SpawnLocation =
+                        Minion->GetActorLocation()
+                        + Direction * Distance;
+
+                    // 地面より下から出現
+                    SpawnLocation.Z -=
+                        Minion->GetCapsuleComponent()
+                        ->GetScaledCapsuleHalfHeight();
+
+                    FRotator SpawnRotation = Direction.Rotation();
+
+                    FActorSpawnParameters SpawnParams;
+                    SpawnParams.Owner = Minion;
+                    SpawnParams.Instigator = Minion;
+
+                    Minion->GetWorld()->SpawnActor<AHeavyRockActor>(
+                        Minion->HeavyRockClass,
+                        SpawnLocation,
+                        SpawnRotation,
+                        SpawnParams
+                    );
+                }
+            },
+            Delay,
+            false
+        );
+    }
+}
+
 bool AHeavyMinion::TryRegisterStrongAttackHit()
 {
     if (bStrongAttackHitPlayer)
@@ -174,4 +253,74 @@ bool AHeavyMinion::TryRegisterStrongAttackHit()
 
     bStrongAttackHitPlayer = true;
     return true;
+}
+
+// 十字状の攻撃予兆を表示
+void AHeavyMinion::ShowCrossHeavyRockWarnings()
+{
+    if (!GetWorld() || !HeavyRockWarningMaterial)
+    {
+        UE_LOG(LogTemp, Warning,
+            TEXT("Cross Warning Material is not set!"));
+        return;
+    }
+
+    ClearHeavyRockWarnings();
+
+    FVector Forward = GetActorForwardVector();
+    FVector Right = GetActorRightVector();
+
+    TArray<FVector> Directions =
+    {
+        Forward,
+        -Forward,
+        Right,
+        -Right
+    };
+
+    // 4方向 × 5個の予兆を表示
+    for (const FVector& Direction : Directions)
+    {
+        for (int32 i = 0; i < 5; i++)
+        {
+            float Distance = 300.0f + (i * 220.0f);
+
+            FVector WarningLocation =
+                GetActorLocation() + Direction * Distance;
+
+            WarningLocation.Z -=
+                GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+
+            WarningLocation.Z += HeavyRockWarningGroundOffset;
+
+            FRotator WarningRotation(-90.0f, 0.0f, 0.0f);
+
+            UDecalComponent* Warning =
+                UGameplayStatics::SpawnDecalAtLocation(
+                    GetWorld(),
+                    HeavyRockWarningMaterial,
+                    HeavyRockWarningDecalSize,
+                    WarningLocation,
+                    WarningRotation,
+                    0.0f
+                );
+
+            if (Warning)
+            {
+                HeavyRockWarningDecals.Add(Warning);
+            }
+        }
+    }
+
+    // 岩の出現が終わった後に予兆を消す
+    float ClearDelay =
+        (4 * CrossRockSpawnInterval) + 0.5f;
+
+    GetWorld()->GetTimerManager().SetTimer(
+        HeavyRockWarningTimerHandle,
+        this,
+        &AHeavyMinion::ClearHeavyRockWarnings,
+        ClearDelay,
+        false
+    );
 }

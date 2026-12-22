@@ -26,6 +26,9 @@ protected:
 	UPROPERTY(meta = (BindWidget))
 	UProgressBar* HPBar;
 
+	//HPバーの割合で色変更
+	void UpdateHPBarColor();
+
 	//HP割合
 	float TargetHPPercent=1.0f;
 

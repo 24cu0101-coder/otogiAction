@@ -159,44 +159,92 @@ void AMinionsCharacter::GiveDefaultAbilities()
 	}
 }
 
-void AMinionsCharacter::OnDamage(AActor* DamagedActor, float Damage, const UDamageType* DamageType, AController* InstigatedBy, AActor* DamageCauser)
+void AMinionsCharacter::OnDamage(
+	AActor* DamagedActor,
+	float Damage,
+	const UDamageType* DamageType,
+	AController* InstigatedBy,
+	AActor* DamageCauser)
 {
+	// プレイヤーを取得
+	APawn* PlayerPawn =
+		UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
 
-	/* Kintaro専用敵のダメージ受付判定
-	if (bKintaroOnlyEnemy && !bCanTakeDamage)
+	// プレイヤーのASCを取得
+	UAbilitySystemComponent* PlayerASC = nullptr;
+
+	if (PlayerPawn)
 	{
-		UE_LOG(LogTemp, Warning,
-			TEXT("%s DAMAGE BLOCKED | KintaroOnly=%d CanTakeDamage=%d"),
-			*GetName(),
-			bKintaroOnlyEnemy,
-			bCanTakeDamage);
+		PlayerASC =
+			UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(PlayerPawn);
+	}
 
-		return;
-	}*/
 	// ジャスト回避後のカウンター攻撃中か確認
 	bool bIsCounterAttack = false;
 
-	if (APawn* PlayerPawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0))
+	if (PlayerASC)
 	{
-		if (UAbilitySystemComponent* PlayerASC =PlayerPawn->FindComponentByClass<UAbilitySystemComponent>())
-		{
-			const FGameplayTag CounterTag =FGameplayTag::RequestGameplayTag(FName("IsDodge.Counter"));
+		const FGameplayTag CounterTag =
+			FGameplayTag::RequestGameplayTag(FName("IsDodge.Counter"));
 
-			bIsCounterAttack = PlayerASC->HasMatchingGameplayTag(CounterTag);
-		}
+		bIsCounterAttack =
+			PlayerASC->HasMatchingGameplayTag(CounterTag);
 	}
 
-	//盾を持っている場合の処理
+	// 居合の盾崩しタグを確認
+	bool bIsIaiBreak = false;
+	UE_LOG(LogTemp, Warning, TEXT("Iai.break Tag: %s"), bIsIaiBreak ? TEXT("ON") : TEXT("OFF"));
+
+	if (PlayerASC)
+	{
+		const FGameplayTag IaiBreakTag =
+			FGameplayTag::RequestGameplayTag(FName("Iai.break"));
+
+		bIsIaiBreak =
+			PlayerASC->HasMatchingGameplayTag(IaiBreakTag);
+	}
+
+
+	// 盾を持っている敵の処理
 	if (bHasShield)
 	{
-		const bool bIsGuarding =(HitReactionComponent && HitReactionComponent->IsShieldGuarding());
+		const bool bIsGuarding =
+			(HitReactionComponent &&
+				HitReactionComponent->IsShieldGuarding());
 
+
+		// 居合による盾崩し
+		// 盾を構えているときにIai.breakタグがあれば
+		if (bIsGuarding && bIsIaiBreak)
+		{
+			UE_LOG(
+				LogTemp,
+				Warning,
+				TEXT("%s : Iai Break Hit!"),
+				*GetName()
+			);
+			UE_LOG(LogTemp, Warning, TEXT("Iai Shield Break Stun!"));
+
+			// 敵だけを約1秒間スタンさせる
+			if (HitReactionComponent)
+			{
+				HitReactionComponent->PlayShieldBreakStun();
+			}
+
+			// 盾耐久値・HP・Orbには影響させない
+			// プレイヤーにもガードスタンを与えない
+			return;
+		}
+
+
+		// 通常の盾ガード
 		// カウンター攻撃中は盾ガードを無視する
 		if (bIsGuarding && !bIsCounterAttack)
 		{
-			//プレイヤーを取得して「KintaroActive」タグが付いているか直接確認
+			// プレイヤーがKintaroSkill中か確認
 			bool bPlayerInKintaro = bIsKintaroSkillActive;
-			if (APawn* PlayerPawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0))
+
+			if (PlayerPawn)
 			{
 				if (PlayerPawn->ActorHasTag(FName("KintaroActive")))
 				{
@@ -204,47 +252,57 @@ void AMinionsCharacter::OnDamage(AActor* DamagedActor, float Damage, const UDama
 				}
 			}
 
-			//KintaroSkillなら盾破壊
-			const float ShieldDamage = bPlayerInKintaro ? KintaroSkillShieldDamage : NormalAttackShieldDamage;
+			// KintaroSkillなら盾へのダメージを増やす
+			const float ShieldDamage =
+				bPlayerInKintaro
+				? KintaroSkillShieldDamage
+				: NormalAttackShieldDamage;
 
 			CurrentShieldDurability -= ShieldDamage;
 
+
+			// 盾耐久値が0以下なら盾破壊
 			if (CurrentShieldDurability <= 0.f)
 			{
 				CurrentShieldDurability = 0.f;
+
 				BreakShield();
 			}
-
 			else
 			{
-				//盾で防いだときだけエフェクトを出す
+				// 盾で防いだときのエフェクト
 				if (ShieldGuardEffect)
 				{
-					const FVector EffectLocation = ShieldMesh ? ShieldMesh->GetComponentLocation() : GetActorLocation() + GetActorForwardVector() * 50.f + FVector(0.f, 0.f, 40.f);
+					const FVector EffectLocation =
+						ShieldMesh
+						? ShieldMesh->GetComponentLocation()
+						: GetActorLocation()
+						+ GetActorForwardVector() * 50.f
+						+ FVector(0.f, 0.f, 40.f);
 
-					UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), ShieldGuardEffect, EffectLocation, GetActorRotation());
+					UNiagaraFunctionLibrary::SpawnSystemAtLocation(
+						GetWorld(),
+						ShieldGuardEffect,
+						EffectLocation,
+						GetActorRotation()
+					);
 				}
 			}
 
-			//盾で防いだとき、Playerを弾く
-			if (bHasShield)
+
+			// 盾で防いだとき、プレイヤーを弾く
+			if (PlayerPawn)
 			{
-				APawn* PlayerPawn =
-					UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
+				UHitReactionComponent* PlayerHitReaction =
+					PlayerPawn->FindComponentByClass<UHitReactionComponent>();
 
-				if (PlayerPawn)
+				if (PlayerHitReaction)
 				{
-					UHitReactionComponent* PlayerHitReaction =
-						PlayerPawn->FindComponentByClass<UHitReactionComponent>();
-
-					if (PlayerHitReaction)
-					{
-						PlayerHitReaction->PlayGuardStun(this);
-					}
+					PlayerHitReaction->PlayGuardStun(this);
 				}
 			}
 
-			//ガード成功時は本体ダメージなし
+			// ガード成功時は本体ダメージなし
 			return;
 		}
 	}
@@ -252,34 +310,38 @@ void AMinionsCharacter::OnDamage(AActor* DamagedActor, float Damage, const UDama
 	// 敵ごとの被ダメージ倍率を反映
 	const float FinalDamage = ModifyIncomingDamage(Damage);
 
-	//NotifyStateで攻撃中か判断
+	// NotifyStateで攻撃中か判断
 	const bool bIgnoreHitReaction = bIsAttackInProgress;
 
-	//攻撃中でなければ通常の被弾
+	// 攻撃中でなければ通常の被弾
 	if (!bIgnoreHitReaction)
 	{
-		//ここから通常の被弾処理
 		SetIsHitFlg(true);
 
-		//攻撃中断
+		// 攻撃中断
 		if (IsAttacking())
 		{
 			CancelAttack();
 		}
-
 	}
 
 
-	//被弾音
+	// 被弾音
 	if (CharacterAudioComponent)
 	{
-		CharacterAudioComponent->PlayCharacterSound(ECharacterSoundType::Damage);
+		CharacterAudioComponent->PlayCharacterSound(
+			ECharacterSoundType::Damage
+		);
 	}
 
-	//被弾エフェクト
+	// 被弾エフェクト
 	if (HitEffect)
 	{
-		UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), HitEffect, GetActorLocation() + FVector(0, 0, 40.f));
+		UNiagaraFunctionLibrary::SpawnSystemAtLocation(
+			GetWorld(),
+			HitEffect,
+			GetActorLocation() + FVector(0.f, 0.f, 40.f)
+		);
 	}
 
 	if (!StatusComponent)
@@ -288,14 +350,17 @@ void AMinionsCharacter::OnDamage(AActor* DamagedActor, float Damage, const UDama
 	}
 
 
-
-	//Tutorial中はHPを減らさない
+	// Tutorial中はHPを減らさない
 	if (!bTutorialNoDamage)
 	{
 		StatusComponent->TakeDamage(FinalDamage);
 	}
-	//ヒットリアクション
-	if (!bIgnoreHitReaction && HitReactionComponent && !bHasShield)
+
+
+	// ヒットリアクション
+	if (!bIgnoreHitReaction &&
+		HitReactionComponent &&
+		!bHasShield)
 	{
 		HitReactionComponent->SetHitDirection(DamageCauser);
 
@@ -306,7 +371,6 @@ void AMinionsCharacter::OnDamage(AActor* DamagedActor, float Damage, const UDama
 
 		if (HitReactionComponent->IsStanceBreak())
 		{
-
 			HitReactionComponent->PlayHitReaction(FinalDamage);
 
 			HitReactionComponent->SetStanceBroken(true);
@@ -314,68 +378,75 @@ void AMinionsCharacter::OnDamage(AActor* DamagedActor, float Damage, const UDama
 		}
 	}
 
-	//Orb生成
+
+	// Orb生成
 	if (OrbSpawnComponent)
 	{
 		if (!bKintaroOnlyEnemy || bCanSpawnOrb)
 		{
-			//プレイヤーの取得
-			APawn* PlayerPawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
-
 			int32 OrbMultiplier = 1;
 
-			if (PlayerPawn)
+			if (PlayerASC)
 			{
-				//プレイヤーのAbilitySystemComponentを取得
-				UAbilitySystemComponent* PlayerASC =UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(PlayerPawn);
+				// ジャスト回避後の反撃可能タグを確認
+				const FGameplayTag CounterReadyTag =
+					FGameplayTag::RequestGameplayTag(
+						FName("IsDodge.Counter")
+					);
 
-				if (PlayerASC)
+				if (PlayerASC->HasMatchingGameplayTag(CounterReadyTag))
 				{
-					//ジャスト回避後の反撃可能タグを確認
-					FGameplayTag CounterReadyTag =FGameplayTag::RequestGameplayTag(FName("IsDodge.Counter"));
-
-					if (PlayerASC->HasMatchingGameplayTag(CounterReadyTag))
-					{
-						//UE側で設定した倍率を適用
-						OrbMultiplier = OrbSpawnComponent->JustDodgeOrbMultiplier;
-					}
-
-					//Orb生成
-					OrbSpawnComponent->SpawnOrbs(this,FinalDamage,OrbMultiplier);
-
-					//反撃タグを消費
-					if (OrbMultiplier > 1)
-					{
-						PlayerASC->RemoveLooseGameplayTag(CounterReadyTag);				
-					}
+					// 設定された倍率を適用
+					OrbMultiplier =
+						OrbSpawnComponent->JustDodgeOrbMultiplier;
 				}
-				else
+
+				// Orb生成
+				OrbSpawnComponent->SpawnOrbs(
+					this,
+					FinalDamage,
+					OrbMultiplier
+				);
+
+				// 反撃タグを消費
+				if (OrbMultiplier > 1)
 				{
-					//ASCが取得できなかった場合は通常生成
-					OrbSpawnComponent->SpawnOrbs(this, FinalDamage, OrbMultiplier);
+					PlayerASC->RemoveLooseGameplayTag(
+						CounterReadyTag
+					);
 				}
 			}
 			else
 			{
-				//プレイヤーが取得できなかった場合は通常生成
-				OrbSpawnComponent->SpawnOrbs(this, FinalDamage, OrbMultiplier);
+				// ASCが取得できなかった場合は通常生成
+				OrbSpawnComponent->SpawnOrbs(
+					this,
+					FinalDamage,
+					OrbMultiplier
+				);
 			}
 		}
 	}
 
-	//チュートリアル：敵に攻撃を当てた
-	if (DamageCauser && DamageCauser->IsA(ACharacter::StaticClass()))
+
+	// チュートリアル：敵に攻撃を当てた
+	if (DamageCauser &&
+		DamageCauser->IsA(ACharacter::StaticClass()))
 	{
-		ATutorialActor* TutorialManager = Cast<ATutorialActor>(UGameplayStatics::GetActorOfClass(GetWorld(), ATutorialActor::StaticClass()));
+		ATutorialActor* TutorialManager =
+			Cast<ATutorialActor>(
+				UGameplayStatics::GetActorOfClass(
+					GetWorld(),
+					ATutorialActor::StaticClass()
+				)
+			);
 
 		if (TutorialManager)
 		{
-			//現在のチュートリアルを進める
 			TutorialManager->CompleteStep(1);
 		}
 	}
 }
-
 //HPWidget
 void AMinionsCharacter::UpdateHPWidget(float CurrentHP)
 {

@@ -338,7 +338,7 @@ protected:
 	void OnIaiAttack();										//(ûüŽR)
 
 	TObjectPtr<UPlayerDodgeComponent>DodgeComponent;
-	void OnSwitchSkillGroup(const FInputActionValue& Value);
+	//void OnSwitchSkillGroup(const FInputActionValue& Value);
 	void OnSkill1Pressed();
 	void OnSkill2Pressed();
 	void OnSkill3Pressed();
