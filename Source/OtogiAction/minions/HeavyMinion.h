@@ -51,6 +51,18 @@ public:
     UFUNCTION(BlueprintCallable, Category = "HeavyMinion|Strong")
     void SpawnHeavyRocks();
 
+    // 十字状に岩を生成する通常攻撃
+    UFUNCTION(BlueprintCallable, Category = "HeavyMinion|Normal")
+    void SpawnCrossHeavyRocks();
+
+    // 十字攻撃の予兆を表示
+    UFUNCTION(BlueprintCallable, Category = "HeavyMinion|Normal")
+    void ShowCrossHeavyRockWarnings();
+
+    // 十字攻撃の岩の出現間隔
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HeavyMinion|Normal")
+    float CrossRockSpawnInterval = 0.25f;
+
     // 強攻撃でプレイヤーに命中したか
     bool TryRegisterStrongAttackHit();
 

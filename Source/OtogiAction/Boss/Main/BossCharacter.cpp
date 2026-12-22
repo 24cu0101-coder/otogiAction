@@ -123,7 +123,7 @@ float ABossCharacter::TakeDamage(
 		{
 			OrbSpawnComponent->SpawnOrbs(
 				this,
-				MaxHP - CurrentHP
+				ActualDamage
 			);
 		}
 	}
