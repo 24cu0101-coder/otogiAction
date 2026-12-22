@@ -377,7 +377,7 @@ void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 		EnhancedInputComponent->BindAction(IaiAttackAction, ETriggerEvent::Completed, this, &APlayerCharacter::OnIaiAttack);
 
 		//スキルの切り替え
-		EnhancedInputComponent->BindAction(SwitchSkillGroup, ETriggerEvent::Started, this, &APlayerCharacter::OnSwitchSkillGroup);
+		//EnhancedInputComponent->BindAction(SwitchSkillGroup, ETriggerEvent::Started, this, &APlayerCharacter::OnSwitchSkillGroup);
 		//スキルの発動四つ
 		EnhancedInputComponent->BindAction(ExcuteSkill1, ETriggerEvent::Started, this, &APlayerCharacter::OnSkill1Pressed);
 
@@ -547,7 +547,7 @@ void APlayerCharacter::OnIaiAttack()
 }
 
 //スキル群の切り替え
-void APlayerCharacter::OnSwitchSkillGroup(const FInputActionValue& Value)
+/*void APlayerCharacter::OnSwitchSkillGroup(const FInputActionValue& Value)
 {
 	if (SkillComp)
 	{
@@ -583,7 +583,7 @@ void APlayerCharacter::OnSwitchSkillGroup(const FInputActionValue& Value)
 			TutorialManager->CompleteStep(4);
 		}
 	}
-}
+}*/
 //スキルの発動
 void APlayerCharacter::OnSkill1Pressed()
 {
