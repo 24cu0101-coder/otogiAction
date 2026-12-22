@@ -1,16 +1,14 @@
+
 #pragma once
 
 #include "OtogiAction/Component/UHitReactionBaseComponent.h"
 #include "CoreMinimal.h"
 #include "MinionsHitReactionComponent.generated.h"
 
-
 UCLASS(ClassGroup = (Custom), meta = (BlueprintSpawnableComponent))
-class OTOGIACTION_API UMinionsHitReactionComponent: public UUHitReactionBaseComponent
+class OTOGIACTION_API UMinionsHitReactionComponent : public UUHitReactionBaseComponent
 {
-
 	GENERATED_BODY()
-
 
 public:
 
@@ -19,21 +17,9 @@ public:
 	// 姿勢崩壊時の大きい怯み
 	virtual void PlayHitReaction(float DamageAmount) override;
 
-protected:
-
-	// BaseComponent用
-	virtual void OnFearMax() override;
-
-	// スタン時
-	virtual void OnStunMax() override;
-
-public:
-
 	// Stance
 	void AddStance(float Value);
-
 	bool IsStanceBreak() const;
-
 	void ResetStance();
 
 	// Hit方向
@@ -41,11 +27,14 @@ public:
 
 	// Stance状態
 	void SetStanceBroken(bool Value);
-
 	bool IsStanceBroken() const;
 
-	// 死亡時に大ダウンの復帰処理をキャンセル
+	// 死亡時にスタン復帰処理をキャンセル
 	void CancelStunRecovery();
+
+	// =========================================
+	// 盾ガード
+	// =========================================
 
 	// 盾を構えるMontage
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Shield")
@@ -64,7 +53,10 @@ public:
 	float ShieldGuardHoldPosition = 0.4f;
 
 	UFUNCTION(BlueprintCallable, Category = "Shield")
-	bool IsShieldGuarding() const { return bIsShieldGuarding; }
+	bool IsShieldGuarding() const
+	{
+		return bIsShieldGuarding;
+	}
 
 	// ガード解除タイマー
 	FTimerHandle ShieldGuardEndTimerHandle;
@@ -80,10 +72,20 @@ public:
 
 	// 盾ガード再生
 	void PlayShieldGuard();
+
+	// =========================================
+	// 居合による盾崩しスタン
+	// =========================================
+
+	// 盾崩しスタン開始
+	void PlayShieldBreakStun();
+
+	// 盾崩しスタン中か確認
+	bool IsShieldBreakStunned() const;
+
 private:
 
 	// Stance
-
 	float CurrentStance = 100.f;
 
 	UPROPERTY(EditAnywhere, Category = "Stance")
@@ -91,30 +93,56 @@ private:
 
 	bool bStanceBroken = false;
 
-	// Hit Direction
+	virtual void OnFearMax();
+	virtual void OnStunMax();
 
+
+	// Hit Direction
 	FVector HitDirection;
 
-	// Stun
+	// =========================================
+	// 通常スタン
+	// =========================================
 
 	void StopMovement();
 	void StopAI();
 	void RestartAI();
 	void RecoverFromStun();
+	void FinishRecover();
 
 	FTimerHandle StunRecoverTimerHandle;
-
+	FTimerHandle GetUpTimerHandle;
 
 	UPROPERTY(EditAnywhere, Category = "Stun")
 	float StunDownDuration = 3.f;
 
-	// Montage
+	// =========================================
+	// 盾崩しスタン
+	// =========================================
 
+	void RecoverFromShieldBreakStun();
+
+	FTimerHandle ShieldBreakStunTimerHandle;
+
+	bool bIsShieldBreakStunned = false;
+
+	// 盾崩し時のスタン時間
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Shield Break",
+		meta = (AllowPrivateAccess = "true"))
+	float ShieldBreakStunDuration = 1.0f;
+
+	// 盾崩し専用Montage
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Shield Break",
+		meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UAnimMontage> ShieldBreakStunMontage = nullptr;
+
+	// =========================================
+	// 通常被弾Montage
+	// =========================================
 
 	// 大きい正面Hit
 	UPROPERTY(EditAnywhere, Category = "Animation")
 	UAnimMontage* FrontHitMontage;
-
 
 	// 大きい背面Hit
 	UPROPERTY(EditAnywhere, Category = "Animation")
@@ -123,7 +151,6 @@ private:
 	// 軽い正面Hit
 	UPROPERTY(EditAnywhere, Category = "Animation")
 	UAnimMontage* LightFrontHitMontage;
-
 
 	// 軽い背面Hit
 	UPROPERTY(EditAnywhere, Category = "Animation")
@@ -143,11 +170,4 @@ private:
 
 	// 軽いHit再生
 	void TryPlayLightHit();
-
-	// 攻撃キャンセル用
-	void CancelAttack();
-
-	private:
-		void FinishRecover();
-		FTimerHandle GetUpTimerHandle;
 };
