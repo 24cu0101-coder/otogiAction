@@ -13,6 +13,8 @@
 #include "../../Component/Audio/BGMManager.h"
 #include "Sound/SoundBase.h"
 #include "OtogiAction/PlayerCharacter/PlayerComponent/StrongAttack/IaiAttackComponent.h"
+#include "OtogiAction/Object/yagura/yaguraActor.h"
+
 
 // Sets default values for this component's properties
 USphereCollisionComponent::USphereCollisionComponent()
@@ -106,6 +108,21 @@ void USphereCollisionComponent::ExcuteAreaAttack(float Radius, FName TargetTag, 
 			if (!OverlappedActor)
 			{
 				continue;
+			}
+
+			// 矢倉への攻撃判定（プレイヤーのみ）
+			if (Owner->IsA(APlayerCharacter::StaticClass()))
+			{
+				if (AyaguraActor* Tower = Cast<AyaguraActor>(OverlappedActor))
+				{
+					if (!DamagedActors.Contains(OverlappedActor))
+					{
+						Tower->TakeTowerDamage(Damage);
+						DamagedActors.Add(OverlappedActor);
+					}
+
+					continue;
+				}
 			}
 
 			// 敵が攻撃している場合は、プレイヤー以外を無視

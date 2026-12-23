@@ -1,3 +1,4 @@
+
 #pragma once
 
 #include "CoreMinimal.h"
@@ -9,33 +10,37 @@ class UProgressBar;
 UCLASS()
 class OTOGIACTION_API UPlayerHPWidget : public UUserWidget
 {
-	GENERATED_BODY()
+    GENERATED_BODY()
 
 public:
 
-	virtual void NativeConstruct() override;
+    virtual void NativeConstruct() override;
 
-	// 毎フレーム処理
-	virtual void NativeTick(const FGeometry& MyGeometry,float InDeltaTime) override;
+    virtual void NativeTick(
+        const FGeometry& MyGeometry,
+        float InDeltaTime
+    ) override;
 
-	UFUNCTION(BlueprintCallable)
-	void SetHPPercent(float Percent);
+    UFUNCTION(BlueprintCallable)
+    void SetHPPercent(float Percent);
 
 protected:
 
-	UPROPERTY(meta = (BindWidget))
-	UProgressBar* HPBar;
+    // 通常のHPバー
+    UPROPERTY(meta = (BindWidget))
+    UProgressBar* HPBar;
 
-	//HPバーの割合で色変更
-	void UpdateHPBarColor();
+    // ダメージ表示用の赤いバー
+    UPROPERTY(meta = (BindWidget))
+    UProgressBar* DamageHPBar;
 
-	//HP割合
-	float TargetHPPercent=1.0f;
+    // 現在のHP
+    float TargetHPPercent = 1.0f;
 
-	//現在のHP表示
-	float DisplayHPPercent = 1.0f;
+    // 赤いバーの表示HP
+    float DamageHPPercent = 1.0f;
 
-	//HPの減少速度
-	UPROPERTY(EditAnywhere,category="HP")
-	float HPDecreaseSpeed = 1.0f;
+    // 赤いバーの減少速度
+    UPROPERTY(EditAnywhere, Category = "HP")
+    float HPDecreaseSpeed = 0.3f;
 };
