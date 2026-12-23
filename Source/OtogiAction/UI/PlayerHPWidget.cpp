@@ -8,8 +8,14 @@ void UPlayerHPWidget::NativeConstruct()
 
     if (HPBar)
     {
-        HPBar->SetPercent(DisplayHPPercent);
-        UpdateHPBarColor();
+        HPBar->SetPercent(TargetHPPercent);
+        HPBar->SetFillColorAndOpacity(FLinearColor::Green);
+    }
+
+    if (DamageHPBar)
+    {
+        DamageHPBar->SetPercent(DamageHPPercent);
+        DamageHPBar->SetFillColorAndOpacity(FLinearColor::Red);
     }
 }
 
@@ -19,54 +25,50 @@ void UPlayerHPWidget::NativeTick(
 {
     Super::NativeTick(MyGeometry, InDeltaTime);
 
-    if (!HPBar)
+    // 通常HPバーは一気に減らす
+    if (HPBar)
     {
-        return;
+        HPBar->SetPercent(TargetHPPercent);
+
+        // HP割合による色変更
+        if (TargetHPPercent <= 0.2f)
+        {
+            HPBar->SetFillColorAndOpacity(FLinearColor::Red);
+        }
+        else if (TargetHPPercent <= 0.5f)
+        {
+            HPBar->SetFillColorAndOpacity(FLinearColor::Yellow);
+        }
+        else
+        {
+            HPBar->SetFillColorAndOpacity(FLinearColor::Green);
+        }
     }
 
-    // 表示HPを目標HPに向かって徐々に近づける
-    DisplayHPPercent = FMath::FInterpTo(
-        DisplayHPPercent,
-        TargetHPPercent,
-        InDeltaTime,
-        HPDecreaseSpeed
-    );
+    // 赤いバーだけ徐々に減らす
+    if (DamageHPBar)
+    {
+        DamageHPPercent = FMath::FInterpTo(
+            DamageHPPercent,
+            TargetHPPercent,
+            InDeltaTime,
+            HPDecreaseSpeed
+        );
 
-    HPBar->SetPercent(DisplayHPPercent);
-
-    // HP割合に応じて色を変更
-    UpdateHPBarColor();
+        DamageHPBar->SetPercent(DamageHPPercent);
+    }
 }
 
 void UPlayerHPWidget::SetHPPercent(float Percent)
 {
-    TargetHPPercent = FMath::Clamp(Percent, 0.0f, 1.0f);
-}
+    Percent = FMath::Clamp(Percent, 0.0f, 1.0f);
 
-void UPlayerHPWidget::UpdateHPBarColor()
-{
-    if (!HPBar)
+    // HPが回復した場合
+    if (Percent > TargetHPPercent)
     {
-        return;
+        DamageHPPercent = Percent;
     }
 
-    FLinearColor HPColor;
-
-    if (DisplayHPPercent <= 0.2f)
-    {
-        // 20%以下：赤
-        HPColor = FLinearColor::Red;
-    }
-    else if (DisplayHPPercent <= 0.5f)
-    {
-        // 50%以下：黄色
-        HPColor = FLinearColor::Yellow;
-    }
-    else
-    {
-        // 50%より上：緑
-        HPColor = FLinearColor::Green;
-    }
-
-    HPBar->SetFillColorAndOpacity(HPColor);
+    // 現在HPを更新
+    TargetHPPercent = Percent;
 }

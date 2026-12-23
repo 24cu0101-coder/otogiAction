@@ -143,21 +143,28 @@ void UHitReactionComponent::PlayGuardStun(AActor* ShieldActor)
 {
 	ACharacter* Character = Cast<ACharacter>(GetOwner());
 
+	UE_LOG(LogTemp, Warning, TEXT("[GuardStun] Function Start"));
+
 	if (!Character || bIsGuardStunned || bIsStunned)
 	{
+		UE_LOG(LogTemp, Warning,
+			TEXT("[GuardStun] Return: Character=%d GuardStunned=%d Stunned=%d"),
+			Character != nullptr,
+			bIsGuardStunned,
+			bIsStunned);
 		return;
 	}
 
+	UE_LOG(LogTemp, Warning, TEXT("[GuardStun] Start Stun"));
+
 	bIsGuardStunned = true;
 
-	//移動を止める
 	if (UCharacterMovementComponent* MoveComp =
 		Character->GetCharacterMovement())
 	{
 		MoveComp->StopMovementImmediately();
 	}
 
-	//盾から離れる方向
 	FVector KnockbackDir = Character->GetActorLocation();
 
 	if (ShieldActor)
@@ -172,17 +179,29 @@ void UHitReactionComponent::PlayGuardStun(AActor* ShieldActor)
 	KnockbackDir.Z = 0.0f;
 	KnockbackDir.Normalize();
 
-	//少し後ろに押し戻す
-	Character->LaunchCharacter(KnockbackDir * GuardStunKnockback,false,false);
+	Character->LaunchCharacter(
+		KnockbackDir * GuardStunKnockback,
+		false,
+		false
+	);
 
-	//弾かれモーション
 	if (GuardStunMontage)
 	{
+		UE_LOG(LogTemp, Warning, TEXT("[GuardStun] Montage Play"));
 		Character->PlayAnimMontage(GuardStunMontage);
 	}
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[GuardStun] Montage NULL"));
+	}
 
-	//一定時間後にスタン解除
-	GetWorld()->GetTimerManager().SetTimer(GuardStunTimerHandle,this,&UHitReactionComponent::EndGuardStun,GuardStunDuration,false);
+	GetWorld()->GetTimerManager().SetTimer(
+		GuardStunTimerHandle,
+		this,
+		&UHitReactionComponent::EndGuardStun,
+		GuardStunDuration,
+		false
+	);
 }
 
 //盾スタン解除

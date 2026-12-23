@@ -56,7 +56,7 @@ void AHeavyMinion::ShowHeavyRockWarnings()
     for (int32 i = 0; i < StrongRockCount; i++)
     {
         //岩と同じ距離計算
-        float Distance = 300.0f + (i * 220.0f);
+        float Distance = 200.0f + (i * 220.0f);
 
         //岩と同じXY位置
         FVector WarningLocation = GetActorLocation() + Direction * Distance;
@@ -141,8 +141,7 @@ void AHeavyMinion::SpawnHeavyRocks()
                 //敵の正面方向を取得
                 FVector Direction = Minion->GetActorForwardVector();
 
-                //1個目は300、2個目は520、3個目は740...
-                float Distance = 300.0f + (i * 220.0f);
+                float Distance = 200.0f + (i * 220.0f);
 
                 //正面方向に一直線に配置
                 FVector SpawnLocation = Minion->GetActorLocation() + Direction * Distance;
@@ -213,7 +212,7 @@ void AHeavyMinion::SpawnCrossHeavyRocks()
                 // 4方向に同時に岩を生成
                 for (const FVector& Direction : Directions)
                 {
-                    float Distance = 300.0f + (i * 220.0f);
+                    float Distance = 200.0f + (i * 220.0f);
 
                     FVector SpawnLocation =
                         Minion->GetActorLocation()

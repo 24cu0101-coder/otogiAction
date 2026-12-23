@@ -213,6 +213,12 @@ void AMinionsCharacter::OnDamage(
 				HitReactionComponent->IsShieldGuarding());
 
 
+		UE_LOG(LogTemp, Warning,
+			TEXT("[Shield] Guarding=%d Counter=%d IaiBreak=%d"),
+			bIsGuarding,
+			bIsCounterAttack,
+			bIsIaiBreak);
+
 		// 居合による盾崩し
 		// 盾を構えているときにIai.breakタグがあれば
 		if (bIsGuarding && bIsIaiBreak)
@@ -290,16 +296,30 @@ void AMinionsCharacter::OnDamage(
 			}
 
 
-			// 盾で防いだとき、プレイヤーを弾く
+			//プレイヤーを弾く
 			if (PlayerPawn)
 			{
+				UE_LOG(LogTemp, Warning, TEXT("[Shield] PlayerPawn=%s"), *PlayerPawn->GetName());
+
 				UHitReactionComponent* PlayerHitReaction =
 					PlayerPawn->FindComponentByClass<UHitReactionComponent>();
 
 				if (PlayerHitReaction)
 				{
+					UE_LOG(LogTemp, Warning, TEXT("[Shield] PlayerHitReaction Found"));
+
+					UE_LOG(LogTemp, Warning, TEXT("[Shield] PlayGuardStun Called"));
+
 					PlayerHitReaction->PlayGuardStun(this);
 				}
+				else
+				{
+					UE_LOG(LogTemp, Error, TEXT("[Shield] PlayerHitReaction NOT FOUND"));
+				}
+			}
+			else
+			{
+				UE_LOG(LogTemp, Error, TEXT("[Shield] PlayerPawn NOT FOUND"));
 			}
 
 			// ガード成功時は本体ダメージなし
